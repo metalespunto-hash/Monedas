@@ -349,6 +349,12 @@
    <p class="help">Es el mensaje que se manda al tocar WhatsApp. Donde pongas {nombre} aparece el nombre del vendedor.</p>
    <textarea id="cfgMsg" rows="3"></textarea>
    <button class="btn ghost sm" style="margin-top:8px" onclick="$('cfgMsg').value=MENSAJE">Volver al mensaje original</button>
+   <label class="field" style="margin-top:14px"><span>Abrir WhatsApp con</span>
+    <select id="cfgWspModo">
+     <option value="app">La app directa (recomendado)</option>
+     <option value="web">El enlace web (wa.me)</option>
+    </select></label>
+   <p class="help" style="margin:6px 0 0">Si tenés WhatsApp y WhatsApp Business, el iPhone elige cuál abrir. Probá las dos formas y quedate con la que abre el que querés.</p>
   </section>
   <section>
    <h3>Sin internet</h3>
@@ -375,7 +381,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-11-28-b";
+var VERSION="2026-11-30-a";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1119,6 +1125,7 @@ function pintarUbicCfg(){
 window.abrirConfig = () => {
   cfgTemp = {...cfg};
   $("cfgMsg").value = cfg.mensaje || MENSAJE;
+  $("cfgWspModo").value = cfg.wspModo === "web" ? "web" : "app";
   document.querySelectorAll('input[name=origen]').forEach(r => r.checked = r.value===cfg.origen);
   $("cfgDir").value = cfg.dir; $("cfgLoc").value = cfg.loc; $("cfgRadio").value = cfg.radio;
   $("cfgLogo").src = cfg.logo || "icons/icon-192.png";
@@ -1172,7 +1179,8 @@ window.enviarWsp = x => {
   if (!wspV) return;
   const texto = x === null ? armarMsg(cfg.mensaje || MENSAJE, wspV) : String(x||"").trim();
   if (x !== null && !texto) return toast("Escribí el mensaje primero", "err");
-  abrirApp(wspApp(wspV.telefono, texto), wspLink(wspV.telefono, texto));
+  if (cfg.wspModo === "web") window.open(wspLink(wspV.telefono, texto), "_blank");
+  else abrirApp(wspApp(wspV.telefono, texto), wspLink(wspV.telefono, texto));
   $("wspDlg").close();
 };
 window.guardarConfig = async () => {
@@ -1184,6 +1192,7 @@ window.guardarConfig = async () => {
   if (sepCfg.loc){ cfgTemp.dir = sepCfg.dir; cfgTemp.loc = sepCfg.loc; }
   cfgTemp.radio = Math.min(500, Math.max(10, +$("cfgRadio").value || 50));
   cfgTemp.mensaje = $("cfgMsg").value.trim() || MENSAJE;
+  cfgTemp.wspModo = $("cfgWspModo").value;
   let aviso = "";
   if (!cfgTemp.coord && cfgTemp.dir !== GPS_FIJO){
     btn.disabled = true;

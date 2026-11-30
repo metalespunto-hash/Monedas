@@ -18,7 +18,7 @@ Pantalla tipo app: encabezado y barra fijos, solo se desplaza `<main>`. Con el t
 - Direcciones con Nominatim (OpenStreetMap), recorrido en el mapa con OSRM, mapa con Leaflet. Esquinas ("A y B", "A esquina B", "A / B"): `buscarEsquina()` usa Overpass (nodo compartido por las dos calles, cerca del centro de la localidad; si no, en toda la zona solo si hay una única esquina) y de respaldo el dibujo de cada calle de Nominatim (`cruceDeCalles`). "… en Rosario" al final de la dirección cambia la localidad (`separarLocalidad`).
 - Precios de las monedas: constante `PRECIOS` en `index.html`. Localidades: `LOCALIDADES`.
 - Editar vendedor: botón "Editar" (lápiz) en cada tarjeta y en la próxima parada, o tocando el nombre. `editar(id)` carga los datos en la pestaña Cargar (`editId`); si cambia la dirección se vuelve a ubicar en el mapa.
-- WhatsApp: un mensaje predeterminado en `cfg.mensaje` (original en `MENSAJE`, acepta {nombre} {total} {direccion} {cuando}). Al tocar WhatsApp, `#wspDlg` deja mandar ese o escribir otro.
+- WhatsApp: `cfg.wspModo` elige "app" (whatsapp://, por defecto) o "web" (wa.me), útil si hay WhatsApp y WhatsApp Business. Un mensaje predeterminado en `cfg.mensaje` (original en `MENSAJE`, acepta {nombre} {total} {direccion} {cuando}). Al tocar WhatsApp, `#wspDlg` deja mandar ese o escribir otro.
 
 ## Al hacer cambios
 - Subir `VERSION` en `index.html` (formato `AAAA-MM-DD-x`) para que los celulares se actualicen solos.
