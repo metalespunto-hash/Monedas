@@ -224,6 +224,7 @@
  .ok-line .i{width:16px;height:16px}
  .msgopt{font:inherit;text-align:left;width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink);cursor:pointer;display:block}
  .msgopt:active{background:var(--brand-soft)}
+ a.msgopt{text-decoration:none}
  .msgopt small{display:block;color:var(--brand-ink);font-weight:700;margin-bottom:2px}
  .logo-row{display:flex;gap:14px;align-items:center}
  .logo-row img{width:72px;height:72px;border-radius:17px;box-shadow:var(--shadow);border:1px solid var(--line);object-fit:cover;flex:none}
@@ -351,10 +352,10 @@
    <button class="btn ghost sm" style="margin-top:8px" onclick="$('cfgMsg').value=MENSAJE">Volver al mensaje original</button>
    <label class="field" style="margin-top:14px"><span>Abrir WhatsApp con</span>
     <select id="cfgWspModo">
-     <option value="app">La app directa (recomendado)</option>
-     <option value="web">El enlace web (wa.me)</option>
+     <option value="link">Enlace wa.me: abre el WhatsApp común (recomendado)</option>
+     <option value="app">App directa: puede abrir WhatsApp Business</option>
     </select></label>
-   <p class="help" style="margin:6px 0 0">Si tenés WhatsApp y WhatsApp Business, el iPhone elige cuál abrir. Probá las dos formas y quedate con la que abre el que querés.</p>
+   <p class="help" style="margin:6px 0 0">Si tenés WhatsApp y WhatsApp Business: con el enlace, el iPhone abre el WhatsApp común (y desde ahí podés pasar a Business).</p>
   </section>
   <section>
    <h3>Sin internet</h3>
@@ -371,17 +372,17 @@
 <dialog id="wspDlg" class="sheet">
  <div class="dh"><h2>WhatsApp a <span id="wspNom"></span></h2><button class="btn ghost icon" onclick="$('wspDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
  <div class="db">
-  <button class="msgopt" style="margin-top:14px" onclick="enviarWsp(null)"><small>Mensaje predeterminado · tocá para mandarlo</small><span id="wspDef"></span></button>
+  <a class="msgopt" id="wspDefBtn" href="#" target="_blank" rel="noopener" style="margin-top:14px"><small>Mensaje predeterminado · tocá para mandarlo</small><span id="wspDef"></span></a>
   <label class="field" style="margin:16px 0 6px"><span>O escribí otro mensaje</span><textarea id="wspOtro" rows="3" placeholder="Escribí tu mensaje..."></textarea></label>
  </div>
- <div class="df"><button class="btn ghost" onclick="$('wspDlg').close()">Cancelar</button><button class="btn wsp" onclick="enviarWsp($('wspOtro').value)"><i data-i="wsp"></i>Mandar el mío</button></div>
+ <div class="df"><button class="btn ghost" onclick="$('wspDlg').close()">Cancelar</button><a class="btn wsp" id="wspOtroBtn" href="#" target="_blank" rel="noopener"><i data-i="wsp"></i>Mandar el mío</a></div>
 </dialog>
 
 <div class="toast" id="toast"></div>
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-11-30-a";
+var VERSION="2026-11-30-b";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1125,7 +1126,7 @@ function pintarUbicCfg(){
 window.abrirConfig = () => {
   cfgTemp = {...cfg};
   $("cfgMsg").value = cfg.mensaje || MENSAJE;
-  $("cfgWspModo").value = cfg.wspModo === "web" ? "web" : "app";
+  $("cfgWspModo").value = modoEnlace() ? "link" : "app";
   document.querySelectorAll('input[name=origen]').forEach(r => r.checked = r.value===cfg.origen);
   $("cfgDir").value = cfg.dir; $("cfgLoc").value = cfg.loc; $("cfgRadio").value = cfg.radio;
   $("cfgLogo").src = cfg.logo || "icons/icon-192.png";
@@ -1167,22 +1168,30 @@ function armarMsg(t, v){
     .replace(/\{cuando\}/g, (cuando(v) || "cuando te quede cómodo").replace(/^(Hoy|Mañana|Ayer)/, x => x.toLowerCase()));
 }
 let wspV = null;
+// Con "enlace" los botones son links de verdad (wa.me) que tocás con el dedo: el iPhone abre el WhatsApp común.
+// Abrirlo desde el código (whatsapp://) abre el que el iPhone prefiera, que puede ser WhatsApp Business.
+const modoEnlace = () => (cfg.wspAbre || "link") === "link";
+function prepararBoton(a, texto){
+  a.href = modoEnlace() ? wspLink(wspV.telefono, texto() || " ") : "#";
+  a.onclick = e => {
+    const t = texto();
+    if (!t){ e.preventDefault(); return toast("Escribí el mensaje primero", "err"); }
+    if (modoEnlace()){ a.href = wspLink(wspV.telefono, t); setTimeout(() => $("wspDlg").close(), 400); return; }   // sigue el link
+    e.preventDefault(); abrirApp(wspApp(wspV.telefono, t), wspLink(wspV.telefono, t)); $("wspDlg").close();
+  };
+}
 window.wsp = id => {
   const v = porId(id); if (!v || !v.telefono) return;
   wspV = v;
   $("wspNom").textContent = v.nombre;
-  $("wspDef").textContent = armarMsg(cfg.mensaje || MENSAJE, v);
+  const def = armarMsg(cfg.mensaje || MENSAJE, v);
+  $("wspDef").textContent = def;
   $("wspOtro").value = "";
+  prepararBoton($("wspDefBtn"), () => def);
+  prepararBoton($("wspOtroBtn"), () => $("wspOtro").value.trim());
   abrirDlg($("wspDlg"));
 };
-window.enviarWsp = x => {
-  if (!wspV) return;
-  const texto = x === null ? armarMsg(cfg.mensaje || MENSAJE, wspV) : String(x||"").trim();
-  if (x !== null && !texto) return toast("Escribí el mensaje primero", "err");
-  if (cfg.wspModo === "web") window.open(wspLink(wspV.telefono, texto), "_blank");
-  else abrirApp(wspApp(wspV.telefono, texto), wspLink(wspV.telefono, texto));
-  $("wspDlg").close();
-};
+$("wspOtro").addEventListener("input", () => { if (wspV && modoEnlace()) $("wspOtroBtn").href = wspLink(wspV.telefono, $("wspOtro").value.trim() || " "); });
 window.guardarConfig = async () => {
   const btn = $("btnCfg");
   cfgTemp.origen = document.querySelector('input[name=origen]:checked')?.value || "dir";
@@ -1192,7 +1201,7 @@ window.guardarConfig = async () => {
   if (sepCfg.loc){ cfgTemp.dir = sepCfg.dir; cfgTemp.loc = sepCfg.loc; }
   cfgTemp.radio = Math.min(500, Math.max(10, +$("cfgRadio").value || 50));
   cfgTemp.mensaje = $("cfgMsg").value.trim() || MENSAJE;
-  cfgTemp.wspModo = $("cfgWspModo").value;
+  cfgTemp.wspAbre = $("cfgWspModo").value;
   let aviso = "";
   if (!cfgTemp.coord && cfgTemp.dir !== GPS_FIJO){
     btn.disabled = true;
