@@ -382,7 +382,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-11-30-b";
+var VERSION="2026-12-01-a";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -911,10 +911,11 @@ window.reubicar = async id => {
   if (!c) return toast("No encontré esa dirección" + errMapa + ". Podés poner calle y número, o la esquina: \"27 de Febrero y Provincias Unidas\".", "err");
   cambiarLocal(v.id, {coord:c}); hecho(); toast("Ubicado en el mapa");
 };
-window.ir = id => {
-  const v = porId(id); if (!v) return;
+// Link de Google Maps para tocar con el dedo: si la app de Google Maps está instalada, el iPhone la abre
+// directo con el destino (abrirla por código podía terminar en el mapa web chiquito dentro de la app).
+const mapsLink = v => {
   const d = v.coord && !v.direccion ? `${v.coord.lat},${v.coord.lon}` : encodeURIComponent(`${v.direccion}, ${v.localidad||"Andino"}, Santa Fe, Argentina`);
-  abrirApp(`comgooglemaps://?daddr=${d}&directionsmode=driving`, `https://www.google.com/maps/dir/?api=1&destination=${d}&travelmode=driving`);
+  return `https://www.google.com/maps/dir/?api=1&destination=${d}&travelmode=driving`;
 };
 window.retirarYSeguir = id => {
   const v = porId(id); if (!v || procesando.has(String(v.id))) return;
@@ -956,7 +957,7 @@ function dibujarProxima(){
    <div class="pay"><span>Pagar</span><b>${pesos(totalDe(p))}</b></div>
    <div class="stack">
     <div class="grid3">
-     <button class="btn light" onclick="ir('${esc(p.id)}')">${ico("nav")}Maps</button>
+     <a class="btn light" href="${mapsLink(p)}" target="_blank" rel="noopener">${ico("nav")}Maps</a>
      ${p.telefono ? `<a class="btn light" href="tel:${esc(p.telefono)}">${ico("phone")}Llamar</a>
      <button class="btn wsp" onclick="wsp('${esc(p.id)}')">${ico("wsp")}WSP</button>`
      : `<button class="btn light" disabled>${ico("phone")}—</button><button class="btn light" disabled>${ico("wsp")}—</button>`}
@@ -1076,7 +1077,7 @@ function dibujarLista(){
      ${chips ? `<div class="chips">${chips}</div>` : ""}
      <div class="qa">
       ${tel}
-      <button class="btn ghost" onclick="ir('${id}')" aria-label="Google Maps">${ico("nav")}</button>
+      <a class="btn ghost" href="${mapsLink(v)}" target="_blank" rel="noopener" aria-label="Google Maps">${ico("nav")}</a>
       ${v.retirado ? `<button class="btn ghost txt" onclick="cambiar('${id}','retirado',false)">${ico("undo")}Pendiente</button>`
                    : `<button class="btn txt" onclick="retirarYSeguir('${id}')">${ico("check")}Retirado</button>`}
       <button class="btn ghost chev" onclick="abrir('${id}')" aria-label="Ver más">${ico("chev")}</button>
