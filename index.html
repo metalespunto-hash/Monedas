@@ -180,7 +180,7 @@
  .kglinea{white-space:normal !important;font-weight:600;color:var(--muted)}
  .gana{color:var(--ok-ink);font-weight:700} .pierde{color:var(--danger);font-weight:700}
  .next .gana,.next .pierde{color:#fff}
- .pesos{display:grid;grid-template-columns:1fr 96px;gap:8px;align-items:center}
+ .pesos{display:grid;grid-template-columns:1fr 78px 82px;gap:8px;align-items:center}
  .pesos b{font-size:14px;display:block} .pesos small{white-space:nowrap;display:block;font-size:12px}
  .pesos .th{font-size:12px;font-weight:650;color:var(--muted);text-align:center}
  .pesos input{min-height:42px !important;padding:8px 10px !important;text-align:center}
@@ -276,12 +276,12 @@
 <div class="card">
  <h2><i data-i="userplus"></i><span id="tituloForm">Nuevo vendedor</span></h2>
  <div class="grid2">
-  <label class="field"><span>Nombre</span><input id="nombre" placeholder="Juan" autocomplete="off"></label>
-  <label class="field"><span>Apellido</span><input id="apellido" placeholder="Pérez" autocomplete="off"></label>
-  <label class="field"><span>Teléfono</span><input id="telefono" placeholder="3476 123456" type="tel" autocomplete="off"></label>
+  <label class="field"><span>Nombre</span><input id="nombre" placeholder="Juan" autocomplete="off" enterkeyhint="next"></label>
+  <label class="field"><span>Apellido</span><input id="apellido" placeholder="Pérez" autocomplete="off" enterkeyhint="next"></label>
+  <label class="field"><span>Teléfono</span><input id="telefono" placeholder="3476 123456" type="tel" autocomplete="off" enterkeyhint="next"></label>
   <label class="field"><span>Localidad</span><select id="localidad"></select></label>
  </div>
- <label class="field" style="margin-top:10px"><span>Dirección</span><input id="direccion" placeholder="Calle y número, o esquina" autocomplete="off"></label>
+ <label class="field" style="margin-top:10px"><span>Dirección</span><input id="direccion" placeholder="Calle y número, o esquina" autocomplete="off" enterkeyhint="next"></label>
 
  <div class="sub"><b>Monedas</b><button class="btn ghost sm voz" id="btnVoz" onclick="dictar()"><i data-i="mic"></i><span>Dictar</span></button></div>
  <small id="vozTexto"></small>
@@ -339,8 +339,9 @@
   </section>
   <section>
    <h3>Peso de las monedas</h3>
-   <p class="help">Gramos que pesa una moneda y cuánto te pagan el kilo cuando las vendés. Con esto la app calcula los kilos de cada vendedor y cuánto te queda.</p>
-   <label class="field" style="margin-bottom:12px"><span>Te pagan el kilo ($)</span><input type="text" inputmode="numeric" id="cfgVentaKg" placeholder="Ej: 7.000"></label>
+   <p class="help">Lo que pagás por cada moneda, cuánto pesa y cuánto te pagan el kilo cuando las vendés. Si cambiás lo que pagás, los vendedores ya retirados conservan el precio con que les pagaste.</p>
+   <label class="field" style="margin-bottom:10px"><span>Te pagan el kilo ($)</span><input type="text" inputmode="numeric" id="cfgVentaKg" placeholder="Ej: 8.300"></label>
+   <label class="field" style="margin-bottom:12px"><span>Te pagan el kilo de plateadas ($)</span><input type="text" inputmode="numeric" id="cfgVentaKgPlat" placeholder="Si es distinto, ej: 2.000"></label>
    <div class="pesos" id="cfgPesos"></div>
    <button class="btn ghost sm" style="margin-top:10px" onclick="pesosOriginales()">Volver a los pesos originales</button>
   </section>
@@ -397,7 +398,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-02-h";
+var VERSION="2026-12-03-b";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -426,7 +427,7 @@ window.actualizar = function(){
 // ENTER_SIGUIENTE: con Enter (Intro) pasa al campo que sigue. Va aparte para que no dependa del resto.
 document.addEventListener("keydown", function(e){
   if (e.key !== "Enter" && e.keyCode !== 13) return;
-  var ids = ["nombre","apellido","telefono","direccion","localidad"];
+  var ids = ["nombre","apellido","telefono","localidad","direccion"];
   var lista = ids.map(function(i){ return document.getElementById(i); })
     .concat(Array.prototype.slice.call(document.querySelectorAll("[data-m]")));
   var i = lista.indexOf(e.target);
@@ -541,23 +542,30 @@ function toast(msg, tipo){
 }
 const estado = msg => $("estado").textContent = msg || "";
 
+// ---------- Lo que pagás por cada moneda ----------
+// Se cambia en Configuración (cfg.precios). Los vendedores ya retirados guardan el precio con el que se les pagó (monedas._precios).
+const precio = k => { const p = (cfg.precios || {})[k]; return p > 0 ? p : PRECIOS[k]; };
+const precioEn = (m, k) => (m && m._precios && m._precios[k] > 0) ? m._precios[k] : precio(k);
+let preciosForm = null;   // al editar un retirado, el formulario usa sus precios guardados
+
 // ---------- Campos de monedas y total ----------
-$("coins").innerHTML = Object.keys(PRECIOS).map(k => `
+$("coins").innerHTML = Object.keys(PRECIOS).map((k, i) => `
   <div class="coin">
-   <div class="name">${k}</div><div class="price">$${PRECIOS[k]} c/u</div>
-   <input class="cant" type="number" inputmode="numeric" min="0" placeholder="0" data-m="${k}" oninput="calc()" onfocus="this.select()">
+   <div class="name">${k}</div><div class="price" data-pc="${k}">$${precio(k)} c/u</div>
+   <input class="cant" type="number" inputmode="numeric" min="0" placeholder="0" data-m="${k}" enterkeyhint="${i === Object.keys(PRECIOS).length - 1 ? "done" : "next"}" oninput="calc()" onfocus="this.select()">
   </div>`).join("");
 window.calc = () => {
   let t = 0;
   document.querySelectorAll("[data-m]").forEach(i => {
-    const n = +i.value||0; t += n*PRECIOS[i.dataset.m];
+    const n = +i.value||0; t += n * ((preciosForm && preciosForm[i.dataset.m] > 0) ? preciosForm[i.dataset.m] : precio(i.dataset.m));
     i.closest(".coin").classList.toggle("has", n > 0);
   });
   $("totalForm").textContent = pesos(t);
   const m = {}; document.querySelectorAll("[data-m]").forEach(i => m[i.dataset.m] = +i.value||0);
+  if (preciosForm) m._precios = preciosForm;
   $("kgLinea").innerHTML = lineaKilos(m);
 };
-function totalDe(v){ let t=0; for (const k in PRECIOS) t += (v.monedas?.[k]||0)*PRECIOS[k]; return t; }
+function totalDe(v){ let t=0; for (const k in PRECIOS) t += (v.monedas?.[k]||0) * precioEn(v.monedas, k); return t; }
 // ---------- Peso de las monedas ----------
 // Gramos por unidad (se cambian en Configuración). Sin peso = no cuenta para los kilos.
 const PESOS = {"10 pesos":9,"2 pesos":7.2,"1 peso":6.35,"50 centavos":5.8,"25 centavos":5.4,"25 plateada":null,"Llaves":15.4};
@@ -566,13 +574,16 @@ function kilosDeMonedas(m){ let g = 0; for (const k in PRECIOS){ const p = pesoD
 const kilosDe = v => kilosDeMonedas(v.monedas);
 // Compra por unidad, venta por kilo: lo que te pagan el kilo (igual para todas) está en cfg.ventaKg.
 const hayVenta = () => +cfg.ventaKg > 0;
-function pagarDeMonedas(m){ let t = 0; for (const k in PRECIOS) t += (m?.[k]||0) * PRECIOS[k]; return t; }
+// Precio de venta del kilo de cada moneda: el general, salvo las plateadas si tienen su propio precio
+const precioKg = k => (k === "25 plateada" && +cfg.ventaKgPlat > 0) ? +cfg.ventaKgPlat : (+cfg.ventaKg || 0);
+function ventaDeMonedas(m){ let t = 0; for (const k in PRECIOS){ const g = pesoDe(k); if (g) t += (m?.[k]||0) * g / 1000 * precioKg(k); } return Math.round(t); }
+function pagarDeMonedas(m){ let t = 0; for (const k in PRECIOS) t += (m?.[k]||0) * precioEn(m, k); return t; }
 // Texto: "≈ 1,00 kg · te sale $5.106/kg · te quedan $1.894"
 function lineaKilos(m){
   const k = kilosDeMonedas(m); if (!k) return "";
   const pagar = pagarDeMonedas(m);
   let t = `≈ ${kg(k)} · te sale ${pesos(Math.round(pagar / k))}/kg`;
-  if (hayVenta()){ const q = Math.round(k * cfg.ventaKg) - pagar; t += ` · <span class="${q < 0 ? "pierde" : "gana"}">${q < 0 ? "perdés" : "te quedan"} ${pesos(Math.abs(q))}</span>`; }
+  if (hayVenta()){ const q = ventaDeMonedas(m) - pagar; t += ` · <span class="${q < 0 ? "pierde" : "gana"}">${q < 0 ? "perdés" : "te quedan"} ${pesos(Math.abs(q))}</span>`; }
   return t;
 }
 const kg = n => n.toLocaleString("es-AR", {minimumFractionDigits: n < 10 ? 2 : 1, maximumFractionDigits: n < 10 ? 2 : 1}) + " kg";
@@ -859,6 +870,7 @@ window.guardar = () => {
   if (editId){
     const v = porId(editId);
     if (!v){ limpiarForm(); return toast("Ese vendedor ya no existe", "err"); }
+    if (v.monedas && v.monedas._precios) base.monedas._precios = v.monedas._precios;   // un retirado mantiene el precio con que se le pagó
     const mudo = v.direccion !== base.direccion || v.localidad !== base.localidad || !v.coord;   // sin ubicación: se vuelve a buscar
     const datos = mudo ? {...base, coord:null} : base;
     const ins = cola.find(o => o.t === "ins" && o.id === v.id);
@@ -881,7 +893,7 @@ window.guardar = () => {
 };
 let editId = null;
 function limpiarForm(){
-  editId = null;
+  editId = null; preciosForm = null;
   ["nombre","apellido","telefono","direccion","dia","hora"].forEach(i => $(i).value = "");
   $("dia").classList.add("vacio"); $("hora").classList.add("vacio");
   document.querySelectorAll("[data-m]").forEach(i => i.value=""); calc(); $("vozTexto").textContent="";
@@ -891,7 +903,7 @@ function limpiarForm(){
 window.editar = id => {
   const v = porId(id); if (!v) return;
   limpiarForm();
-  editId = v.id;
+  editId = v.id; preciosForm = (v.monedas && v.monedas._precios) || null;
   ["nombre","apellido","telefono","direccion"].forEach(k => $(k).value = v[k] || "");
   $("localidad").value = LOCALIDADES.includes(v.localidad) ? v.localidad : "Andino";
   $("dia").value = v.dia || ""; $("hora").value = v.hora ? String(v.hora).slice(0,5) : "";
@@ -1150,11 +1162,13 @@ function dibujarLista(){
   const nRet = vendedores.length - pend, totRet = vendedores.filter(v => v.retirado).reduce((s, v) => s + totalDe(v), 0);
   const kgRet = vendedores.filter(v => v.retirado).reduce((s, v) => s + kilosDe(v), 0);
   // Ganancia: lo que te pagan por esos kilos menos lo que pagás (solo si está cargado el precio del kilo)
-  const queda = (k, pagar, extra = "") => { if (!hayVenta() || !k) return ""; const q = Math.round(k * cfg.ventaKg) - pagar; return ` · ${q < 0 ? "perdés" : "te quedan"} ${pesos(Math.abs(q))}${extra}`; };
+  const ventaDe = lista => lista.reduce((s, v) => s + ventaDeMonedas(v.monedas), 0);
+  const vRet = ventaDe(vendedores.filter(v => v.retirado)), vPend = ventaDe(vendedores.filter(v => !v.retirado));
+  const queda = (k, venta, pagar, extra = "") => { if (!hayVenta() || !k) return ""; const q = venta - pagar; return ` · ${q < 0 ? "perdés" : "te quedan"} ${pesos(Math.abs(q))}${extra}`; };
   $("cuenta").textContent = !vendedores.length ? "" :
-    filtro === "ret" ? `${nRet} retirado${nRet === 1 ? "" : "s"} · Ya pagado ${pesos(totRet)}${kgRet ? ` · ≈ ${kg(kgRet)}` : ""}${queda(kgRet, totRet)}` :
-    filtro === "todos" ? `Ya pagado ${pesos(totRet)}${kgRet ? ` (≈ ${kg(kgRet)})` : ""} · Falta pagar ${pesos(gran)}${kgPend ? ` (≈ ${kg(kgPend)})` : ""}${queda(kgRet + kgPend, totRet + gran, " en total")}` :
-    `${pend} por retirar · Falta pagar ${pesos(gran)}${kgPend ? ` · ≈ ${kg(kgPend)}` : ""}${queda(kgPend, gran)}`;
+    filtro === "ret" ? `${nRet} retirado${nRet === 1 ? "" : "s"} · Ya pagado ${pesos(totRet)}${kgRet ? ` · ≈ ${kg(kgRet)}` : ""}${queda(kgRet, vRet, totRet)}` :
+    filtro === "todos" ? `Ya pagado ${pesos(totRet)}${kgRet ? ` (≈ ${kg(kgRet)})` : ""} · Falta pagar ${pesos(gran)}${kgPend ? ` (≈ ${kg(kgPend)})` : ""}${queda(kgRet + kgPend, vRet + vPend, totRet + gran, " en total")}` :
+    `${pend} por retirar · Falta pagar ${pesos(gran)}${kgPend ? ` · ≈ ${kg(kgPend)}` : ""}${queda(kgPend, vPend, gran)}`;
 }
 function render(){ dibujarLista(); dibujarProxima(); dibujarMapa(); pintarRed(); }
 
@@ -1166,13 +1180,15 @@ document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () 
 const porKilo = g => g ? `1 kg ≈ ${Math.round(1000 / g)} u.` : "sin peso";
 const num = t => { const n = parseFloat(String(t||"").replace(/\./g, "").replace(",", ".")); return n > 0 ? n : null; };
 function pintarPesos(p){
-  $("cfgPesos").innerHTML = `<span class="th" style="text-align:left">Moneda</span><span class="th">Gramos</span>` +
+  $("cfgPesos").innerHTML = `<span class="th" style="text-align:left">Moneda</span><span class="th">Pagás $</span><span class="th">Gramos</span>` +
     Object.keys(PRECIOS).map(k => `<div><b>${k}</b><small data-xkg="${k}">${porKilo(p[k])}</small></div>
+    <input type="text" inputmode="numeric" data-precio="${k}" value="${precio(k)}" placeholder="$" aria-label="Lo que pagás por ${k}">
     <input type="text" inputmode="decimal" data-peso="${k}" value="${p[k] ? String(p[k]).replace(".", ",") : ""}" placeholder="g" aria-label="Gramos de ${k}">`).join("");
   document.querySelectorAll("[data-peso]").forEach(i => i.addEventListener("input", () => {
     const g = parseFloat(i.value.replace(",", ".")); document.querySelector(`[data-xkg="${i.dataset.peso}"]`).textContent = porKilo(g > 0 ? g : null);
   }));
 }
+function leerPrecios(){ const r = {}; document.querySelectorAll("[data-precio]").forEach(i => { const n = num(i.value); r[i.dataset.precio] = n || PRECIOS[i.dataset.precio]; }); return r; }
 function leerPesos(){
   const p = {}; document.querySelectorAll("[data-peso]").forEach(i => { const g = parseFloat(i.value.replace(",", ".")); p[i.dataset.peso] = g > 0 ? g : null; });
   return p;
@@ -1194,6 +1210,7 @@ window.abrirConfig = () => {
   $("cfgDir").value = cfg.dir; $("cfgLoc").value = cfg.loc; $("cfgRadio").value = cfg.radio;
   pintarPesos(Object.fromEntries(Object.keys(PRECIOS).map(k => [k, pesoDe(k)])));
   $("cfgVentaKg").value = cfg.ventaKg ? Number(cfg.ventaKg).toLocaleString("es-AR") : "";
+  $("cfgVentaKgPlat").value = cfg.ventaKgPlat ? Number(cfg.ventaKgPlat).toLocaleString("es-AR") : "";
   $("cfgLogo").src = cfg.logo || "icons/icon-192.png";
   pintarUbicCfg(); pintarRed();
   abrirDlg($("cfg"));
@@ -1267,6 +1284,8 @@ window.guardarConfig = async () => {
   cfgTemp.radio = Math.min(500, Math.max(10, +$("cfgRadio").value || 50));
   cfgTemp.pesos = leerPesos();
   cfgTemp.ventaKg = num($("cfgVentaKg").value);
+  cfgTemp.precios = leerPrecios();
+  cfgTemp.ventaKgPlat = num($("cfgVentaKgPlat").value);
   cfgTemp.mensaje = $("cfgMsg").value.trim() || MENSAJE;
   cfgTemp.wspAbre = $("cfgWspModo").value;
   let aviso = "";
@@ -1279,7 +1298,14 @@ window.guardarConfig = async () => {
       ? "Guardado, pero no encontré la dirección de salida. Revisá que esté bien escrita."
       : "Guardado. La dirección de salida se busca en el mapa cuando vuelva internet.";
   }
+  // Si cambió lo que pagás, los ya retirados guardan el precio con que se les pagó
+  const antes = Object.fromEntries(Object.keys(PRECIOS).map(k => [k, precio(k)]));
+  const cambio = Object.keys(PRECIOS).some(k => cfgTemp.precios[k] !== antes[k]);
+  if (cambio) vendedores.filter(v => v.retirado && !(v.monedas && v.monedas._precios))
+    .forEach(v => cambiarLocal(v.id, {monedas: {...(v.monedas || {}), _precios: antes}}));
   cfg = cfgTemp; LS.set("config", cfg);
+  document.querySelectorAll("[data-pc]").forEach(el => el.textContent = `$${precio(el.dataset.pc)} c/u`);
+  if (cambio){ calc(); hecho(); }
   aplicarLogo(); cambiarModo(); rutaKey = ""; render();
   estado(`Salida: ${nombreOrigen()}. Tocá "Armar ruta por cercanía" para ordenar desde ahí.`);
   $("cfg").close();
