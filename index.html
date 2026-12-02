@@ -258,7 +258,9 @@
 <div class="card">
  <div class="stats">
   <div class="stat"><small>Por retirar</small><b id="stPend">0</b><small id="stKg"></small></div>
-  <div class="stat"><small>Total a pagar</small><b id="stTotal">$0</b></div>
+  <div class="stat"><small>Falta pagar</small><b id="stTotal">$0</b></div>
+  <div class="stat"><small>Retirados</small><b id="stRet">0</b><small id="stRetKg"></small></div>
+  <div class="stat"><small>Ya pagado</small><b id="stPagado">$0</b></div>
   <div class="stat full"><i data-i="home"></i><div style="min-width:0"><small>Salida</small><b id="stOrigen">-</b></div><button class="btn ghost" onclick="abrirConfig()">Cambiar</button></div>
  </div>
  <button class="btn" onclick="armarRuta()"><i data-i="route"></i>Armar ruta por cercanía</button>
@@ -393,7 +395,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-02-a";
+var VERSION="2026-12-02-b";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1068,7 +1070,8 @@ window.abrir = id => { abiertos.has(id) ? abiertos.delete(id) : abiertos.add(id)
 function dibujarLista(){
   vendedores.sort((a,b) => (a.retirado-b.retirado) || (a.orden-b.orden) || (a.dia||"").localeCompare(b.dia||""));
   let gran = 0, pend = 0;
-  vendedores.forEach(v => { if (!v.retirado){ gran += totalDe(v); pend++; } });
+  let pagado = 0, ret = 0;
+  vendedores.forEach(v => { if (!v.retirado){ gran += totalDe(v); pend++; } else { pagado += totalDe(v); ret++; } });
   const q = ($("buscar").value||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim();
   const norm = t => String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
   const lista = vendedores.filter(v => (filtro==="todos" || (filtro==="ret") === !!v.retirado) &&
@@ -1127,9 +1130,17 @@ function dibujarLista(){
   const kgPend = vendedores.filter(v => !v.retirado).reduce((s, v) => s + kilosDe(v), 0);
   $("stKg").textContent = kgPend ? `≈ ${kg(kgPend)} de monedas` : "";
   $("stTotal").textContent = pesos(gran);
+  $("stRet").textContent = ret;
+  $("stPagado").textContent = pesos(pagado);
+  const kgRet = vendedores.filter(v => v.retirado).reduce((s, v) => s + kilosDe(v), 0);
+  $("stRetKg").textContent = kgRet ? `≈ ${kg(kgRet)} de monedas` : "";
   $("stOrigen").textContent = nombreOrigen();
   $("badge").textContent = pend || "";
-  $("cuenta").textContent = vendedores.length ? `${pend} por retirar de ${vendedores.length} · Total ${pesos(gran)}` : "";
+  // El resumen muestra lo que corresponde al filtro: lo que falta pagar o lo que ya se pagó
+  $("cuenta").textContent = !vendedores.length ? "" :
+    filtro === "pend" ? `${pend} por retirar · Falta pagar ${pesos(gran)}` :
+    filtro === "ret"  ? `${ret} retirado${ret === 1 ? "" : "s"} · Pagado ${pesos(pagado)}` :
+    `Pagado ${pesos(pagado)} (${ret}) · Falta pagar ${pesos(gran)} (${pend})`;
 }
 function render(){ dibujarLista(); dibujarProxima(); dibujarMapa(); pintarRed(); }
 
