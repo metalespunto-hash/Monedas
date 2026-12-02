@@ -397,7 +397,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-02-d";
+var VERSION="2026-12-02-e";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1146,7 +1146,12 @@ function dibujarLista(){
   $("stTotal").textContent = pesos(gran);
   $("stOrigen").textContent = nombreOrigen();
   $("badge").textContent = pend || "";
-  $("cuenta").textContent = vendedores.length ? `${pend} por retirar de ${vendedores.length} · Total ${pesos(gran)}` : "";
+  // La línea de arriba muestra el total de lo que se está viendo (antes en "Retirados" mostraba el de los pendientes)
+  const nRet = vendedores.length - pend, totRet = vendedores.filter(v => v.retirado).reduce((s, v) => s + totalDe(v), 0);
+  $("cuenta").textContent = !vendedores.length ? "" :
+    filtro === "ret" ? `${nRet} retirado${nRet === 1 ? "" : "s"} · Total ${pesos(totRet)}` :
+    filtro === "todos" ? `${vendedores.length} vendedores · Retirados ${pesos(totRet)} · Faltan ${pesos(gran)}` :
+    `${pend} por retirar · Total ${pesos(gran)}`;
 }
 function render(){ dibujarLista(); dibujarProxima(); dibujarMapa(); pintarRed(); }
 
