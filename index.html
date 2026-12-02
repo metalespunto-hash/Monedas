@@ -178,8 +178,13 @@
  .vtot{font-weight:750;font-size:19px;color:var(--ok-ink);white-space:nowrap;text-align:right;line-height:1.15}
  .vtot small{display:block;font-size:12px;font-weight:650;color:var(--muted)}
  .kgform{color:var(--ok-ink);font-weight:700;margin-left:4px}
- .pesos{display:grid;grid-template-columns:1fr 96px auto;gap:8px 10px;align-items:center}
- .pesos b{font-size:14px} .pesos small{white-space:nowrap}
+ .gana{color:var(--ok-ink);font-weight:700} .pierde{color:var(--danger);font-weight:700}
+ .next .gana,.next .pierde{color:#fff}
+ .pesos{display:grid;grid-template-columns:1fr 78px 96px;gap:8px;align-items:center}
+ .pesos b{font-size:14px;display:block} .pesos small{white-space:nowrap;display:block;font-size:12px}
+ .pesos .th{font-size:12px;font-weight:650;color:var(--muted);text-align:center}
+ .mismo{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
+ .mismo .btn{width:auto}
  .pesos input{min-height:42px !important;padding:8px 10px !important;text-align:center}
  .vname{cursor:pointer}
  .lapiz{font:inherit;font-size:13px;font-weight:700;display:flex;align-items:center;gap:4px;border:1.5px solid var(--line);background:var(--soft);color:var(--brand-ink);
@@ -261,6 +266,8 @@
   <div class="stat"><small>Falta pagar</small><b id="stTotal">$0</b></div>
   <div class="stat"><small>Retirados</small><b id="stRet">0</b><small id="stRetKg"></small></div>
   <div class="stat"><small>Ya pagado</small><b id="stPagado">$0</b></div>
+  <div class="stat full gan" id="stGan" style="display:none"><div style="min-width:0"><small>Ganancia de lo retirado</small><b id="stGanRet">$0</b><small id="stGanDet"></small></div>
+   <div style="min-width:0;margin-left:auto;text-align:right"><small>Lo que falta te deja</small><b id="stGanPend">$0</b></div></div>
   <div class="stat full"><i data-i="home"></i><div style="min-width:0"><small>Salida</small><b id="stOrigen">-</b></div><button class="btn ghost" onclick="abrirConfig()">Cambiar</button></div>
  </div>
  <button class="btn" onclick="armarRuta()"><i data-i="route"></i>Armar ruta por cercanía</button>
@@ -338,8 +345,9 @@
   </section>
   <section>
    <h3>Peso de las monedas</h3>
-   <p class="help">Gramos que pesa una moneda. Con esto la app calcula los kilos de cada vendedor y cuántas monedas entran en un kilo.</p>
+   <p class="help">Gramos que pesa una moneda y cuánto te pagan a vos el kilo cuando la vendés. Con esto la app calcula los kilos y cuánto ganás con cada vendedor.</p>
    <div class="pesos" id="cfgPesos"></div>
+   <div class="mismo"><input type="text" inputmode="decimal" id="cfgMismo" placeholder="$ por kg para todas"><button class="btn ghost sm" onclick="mismoPrecio()">Poner a todas</button></div>
    <button class="btn ghost sm" style="margin-top:10px" onclick="pesosOriginales()">Volver a los pesos originales</button>
   </section>
   <section>
@@ -395,7 +403,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-02-b";
+var VERSION="2026-12-02-c";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -552,7 +560,8 @@ window.calc = () => {
   });
   $("totalForm").textContent = pesos(t);
   const m = {}; document.querySelectorAll("[data-m]").forEach(i => m[i.dataset.m] = +i.value||0);
-  const k = kilosDeMonedas(m); $("kgForm").textContent = k ? "≈ " + kg(k) : "";
+  const k = kilosDeMonedas(m);
+  $("kgForm").innerHTML = (k ? "≈ " + kg(k) : "") + (k && hayVenta() ? " · " + gana(gananciaDeMonedas(m)) : "");
 };
 function totalDe(v){ let t=0; for (const k in PRECIOS) t += (v.monedas?.[k]||0)*PRECIOS[k]; return t; }
 // ---------- Peso de las monedas ----------
@@ -561,6 +570,13 @@ const PESOS = {"10 pesos":9,"2 pesos":7.2,"1 peso":6.35,"50 centavos":5.8,"25 ce
 const pesoDe = k => { const g = (cfg.pesos || {})[k]; return g === undefined ? PESOS[k] : g; };
 function kilosDeMonedas(m){ let g = 0; for (const k in PRECIOS){ const p = pesoDe(k); if (p) g += (m?.[k]||0) * p; } return g / 1000; }
 const kilosDe = v => kilosDeMonedas(v.monedas);
+// Lo que te pagan a vos por kilo de cada moneda (Configuración, cfg.venta). Ganancia = venta − lo que pagás al vendedor.
+const ventaKg = k => +((cfg.venta || {})[k]) || 0;
+const hayVenta = () => Object.keys(PRECIOS).some(k => ventaKg(k) > 0);
+function ventaDeMonedas(m){ let t = 0; for (const k in PRECIOS){ const g = pesoDe(k); if (g) t += (m?.[k]||0) * g / 1000 * ventaKg(k); } return Math.round(t); }
+function gananciaDeMonedas(m){ let pagar = 0; for (const k in PRECIOS) pagar += (m?.[k]||0) * PRECIOS[k]; return ventaDeMonedas(m) - pagar; }
+const gananciaDe = v => gananciaDeMonedas(v.monedas);
+const gana = n => `<span class="${n < 0 ? "pierde" : "gana"}">${n < 0 ? "perdés" : "ganás"} ${pesos(Math.abs(n))}</span>`;
 const kg = n => n.toLocaleString("es-AR", {minimumFractionDigits: n < 10 ? 2 : 1, maximumFractionDigits: n < 10 ? 2 : 1}) + " kg";
 
 // Fecha y hora vacías se ven en gris
@@ -976,7 +992,7 @@ function dibujarProxima(){
    <div class="nm">${esc(p.nombre)} ${esc(p.apellido)}</div>
    <div class="ln">${ico("pin")}<span>${esc(p.direccion)}, ${esc(p.localidad)}</span></div>
    ${w ? `<div class="ln">${ico("calendar")}<span>${esc(w)}</span></div>` : ""}
-   <div class="pay"><span>Pagar${kilosDe(p) ? `<br><small style="opacity:.85">≈ ${kg(kilosDe(p))} de monedas</small>` : ""}</span><b>${pesos(totalDe(p))}</b></div>
+   <div class="pay"><span>Pagar${kilosDe(p) ? `<br><small style="opacity:.85">≈ ${kg(kilosDe(p))} de monedas${hayVenta() ? " · " + gana(gananciaDe(p)) : ""}</small>` : ""}</span><b>${pesos(totalDe(p))}</b></div>
    <div class="stack">
     <div class="grid3">
      <a class="btn light" href="${mapsLink(p)}" target="_blank" rel="noopener">${ico("nav")}Maps</a>
@@ -1092,7 +1108,7 @@ function dibujarLista(){
      <div class="vh">
       ${v.orden<999 && !v.retirado ? `<span class="num">${v.orden}</span>` : ""}
       <div class="vname" onclick="editar('${id}')"><b>${esc(v.nombre)} ${esc(v.apellido)}</b></div>
-      <div class="vtot">${pesos(t)}${kilosDe(v) ? `<small>≈ ${kg(kilosDe(v))}</small>` : ""}</div>
+      <div class="vtot">${pesos(t)}${kilosDe(v) ? `<small>≈ ${kg(kilosDe(v))}</small>` : ""}${kilosDe(v) && hayVenta() ? `<small>${gana(gananciaDe(v))}</small>` : ""}</div>
       <button class="lapiz" onclick="editar('${id}')" aria-label="Editar">${ico("edit")}Editar</button>
      </div>
      <div class="meta">${ico("pin")}<span>${esc(v.direccion)}, ${esc(v.localidad)}</span></div>
@@ -1134,6 +1150,15 @@ function dibujarLista(){
   $("stPagado").textContent = pesos(pagado);
   const kgRet = vendedores.filter(v => v.retirado).reduce((s, v) => s + kilosDe(v), 0);
   $("stRetKg").textContent = kgRet ? `≈ ${kg(kgRet)} de monedas` : "";
+  $("stGan").style.display = hayVenta() ? "flex" : "none";
+  if (hayVenta()){
+    const vR = vendedores.filter(v => v.retirado), vP = vendedores.filter(v => !v.retirado);
+    const ventaR = vR.reduce((s, v) => s + ventaDeMonedas(v.monedas), 0);
+    const ganR = vR.reduce((s, v) => s + gananciaDe(v), 0), ganP = vP.reduce((s, v) => s + gananciaDe(v), 0);
+    $("stGanRet").innerHTML = `<span class="${ganR < 0 ? "pierde" : "gana"}">${ganR < 0 ? "−" : ""}${pesos(Math.abs(ganR))}</span>`;
+    $("stGanDet").textContent = `Te pagan ${pesos(ventaR)} − pagaste ${pesos(pagado)}`;
+    $("stGanPend").innerHTML = `<span class="${ganP < 0 ? "pierde" : "gana"}">${ganP < 0 ? "−" : ""}${pesos(Math.abs(ganP))}</span>`;
+  }
   $("stOrigen").textContent = nombreOrigen();
   $("badge").textContent = pend || "";
   // El resumen muestra lo que corresponde al filtro: lo que falta pagar o lo que ya se pagó
@@ -1150,19 +1175,24 @@ document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () 
 
 // ---------- Configuración ----------
 const porKilo = g => g ? `1 kg ≈ ${Math.round(1000 / g)} u.` : "sin peso";
-function pintarPesos(p){
-  $("cfgPesos").innerHTML = Object.keys(PRECIOS).map(k => `<b>${k}</b>
-    <input type="text" inputmode="decimal" data-peso="${k}" value="${p[k] ? String(p[k]).replace(".", ",") : ""}" placeholder="gramos" aria-label="Gramos de ${k}">
-    <small data-xkg="${k}">${porKilo(p[k])}</small>`).join("");
+const num = t => { const n = parseFloat(String(t||"").replace(/\./g, "").replace(",", ".")); return n > 0 ? n : null; };
+function pintarPesos(p, venta){
+  venta = venta || cfg.venta || {};
+  $("cfgPesos").innerHTML = `<span class="th" style="text-align:left">Moneda</span><span class="th">Gramos</span><span class="th">Te pagan $/kg</span>` +
+    Object.keys(PRECIOS).map(k => `<div><b>${k}</b><small data-xkg="${k}">${porKilo(p[k])}</small></div>
+    <input type="text" inputmode="decimal" data-peso="${k}" value="${p[k] ? String(p[k]).replace(".", ",") : ""}" placeholder="g" aria-label="Gramos de ${k}">
+    <input type="text" inputmode="numeric" data-venta="${k}" value="${venta[k] ? venta[k] : ""}" placeholder="$" aria-label="Lo que te pagan por kilo de ${k}">`).join("");
   document.querySelectorAll("[data-peso]").forEach(i => i.addEventListener("input", () => {
     const g = parseFloat(i.value.replace(",", ".")); document.querySelector(`[data-xkg="${i.dataset.peso}"]`).textContent = porKilo(g > 0 ? g : null);
   }));
 }
+function leerVenta(){ const v = {}; document.querySelectorAll("[data-venta]").forEach(i => { v[i.dataset.venta] = num(i.value); }); return v; }
+window.mismoPrecio = () => { const n = num($("cfgMismo").value); if (!n) return toast("Escribí el precio por kilo", "err"); document.querySelectorAll("[data-venta]").forEach(i => i.value = n); };
 function leerPesos(){
   const p = {}; document.querySelectorAll("[data-peso]").forEach(i => { const g = parseFloat(i.value.replace(",", ".")); p[i.dataset.peso] = g > 0 ? g : null; });
   return p;
 }
-window.pesosOriginales = () => pintarPesos({...PESOS});
+window.pesosOriginales = () => pintarPesos({...PESOS}, leerVenta());
 function aplicarLogo(){
   $("appleIcon").href = cfg.logo || "icons/apple-touch-icon.png";
   $("favicon").href = cfg.logo || "icons/favicon-64.png";
@@ -1250,6 +1280,7 @@ window.guardarConfig = async () => {
   if (sepCfg.loc){ cfgTemp.dir = sepCfg.dir; cfgTemp.loc = sepCfg.loc; }
   cfgTemp.radio = Math.min(500, Math.max(10, +$("cfgRadio").value || 50));
   cfgTemp.pesos = leerPesos();
+  cfgTemp.venta = leerVenta();
   cfgTemp.mensaje = $("cfgMsg").value.trim() || MENSAJE;
   cfgTemp.wspAbre = $("cfgWspModo").value;
   let aviso = "";
