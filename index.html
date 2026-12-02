@@ -340,7 +340,8 @@
   <section>
    <h3>Peso de las monedas</h3>
    <p class="help">Gramos que pesa una moneda y cuánto te pagan el kilo cuando las vendés. Con esto la app calcula los kilos de cada vendedor y cuánto te queda.</p>
-   <label class="field" style="margin-bottom:12px"><span>Te pagan el kilo ($)</span><input type="text" inputmode="numeric" id="cfgVentaKg" placeholder="Ej: 7.000"></label>
+   <label class="field" style="margin-bottom:10px"><span>Te pagan el kilo ($)</span><input type="text" inputmode="numeric" id="cfgVentaKg" placeholder="Ej: 8.300"></label>
+   <label class="field" style="margin-bottom:12px"><span>Te pagan el kilo de plateadas ($)</span><input type="text" inputmode="numeric" id="cfgVentaKgPlat" placeholder="Si es distinto, ej: 2.000"></label>
    <div class="pesos" id="cfgPesos"></div>
    <button class="btn ghost sm" style="margin-top:10px" onclick="pesosOriginales()">Volver a los pesos originales</button>
   </section>
@@ -397,7 +398,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-02-h";
+var VERSION="2026-12-02-i";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -566,13 +567,16 @@ function kilosDeMonedas(m){ let g = 0; for (const k in PRECIOS){ const p = pesoD
 const kilosDe = v => kilosDeMonedas(v.monedas);
 // Compra por unidad, venta por kilo: lo que te pagan el kilo (igual para todas) está en cfg.ventaKg.
 const hayVenta = () => +cfg.ventaKg > 0;
+// Precio de venta del kilo de cada moneda: el general, salvo las plateadas si tienen su propio precio
+const precioKg = k => (k === "25 plateada" && +cfg.ventaKgPlat > 0) ? +cfg.ventaKgPlat : (+cfg.ventaKg || 0);
+function ventaDeMonedas(m){ let t = 0; for (const k in PRECIOS){ const g = pesoDe(k); if (g) t += (m?.[k]||0) * g / 1000 * precioKg(k); } return Math.round(t); }
 function pagarDeMonedas(m){ let t = 0; for (const k in PRECIOS) t += (m?.[k]||0) * PRECIOS[k]; return t; }
 // Texto: "≈ 1,00 kg · te sale $5.106/kg · te quedan $1.894"
 function lineaKilos(m){
   const k = kilosDeMonedas(m); if (!k) return "";
   const pagar = pagarDeMonedas(m);
   let t = `≈ ${kg(k)} · te sale ${pesos(Math.round(pagar / k))}/kg`;
-  if (hayVenta()){ const q = Math.round(k * cfg.ventaKg) - pagar; t += ` · <span class="${q < 0 ? "pierde" : "gana"}">${q < 0 ? "perdés" : "te quedan"} ${pesos(Math.abs(q))}</span>`; }
+  if (hayVenta()){ const q = ventaDeMonedas(m) - pagar; t += ` · <span class="${q < 0 ? "pierde" : "gana"}">${q < 0 ? "perdés" : "te quedan"} ${pesos(Math.abs(q))}</span>`; }
   return t;
 }
 const kg = n => n.toLocaleString("es-AR", {minimumFractionDigits: n < 10 ? 2 : 1, maximumFractionDigits: n < 10 ? 2 : 1}) + " kg";
@@ -1150,11 +1154,13 @@ function dibujarLista(){
   const nRet = vendedores.length - pend, totRet = vendedores.filter(v => v.retirado).reduce((s, v) => s + totalDe(v), 0);
   const kgRet = vendedores.filter(v => v.retirado).reduce((s, v) => s + kilosDe(v), 0);
   // Ganancia: lo que te pagan por esos kilos menos lo que pagás (solo si está cargado el precio del kilo)
-  const queda = (k, pagar, extra = "") => { if (!hayVenta() || !k) return ""; const q = Math.round(k * cfg.ventaKg) - pagar; return ` · ${q < 0 ? "perdés" : "te quedan"} ${pesos(Math.abs(q))}${extra}`; };
+  const ventaDe = lista => lista.reduce((s, v) => s + ventaDeMonedas(v.monedas), 0);
+  const vRet = ventaDe(vendedores.filter(v => v.retirado)), vPend = ventaDe(vendedores.filter(v => !v.retirado));
+  const queda = (k, venta, pagar, extra = "") => { if (!hayVenta() || !k) return ""; const q = venta - pagar; return ` · ${q < 0 ? "perdés" : "te quedan"} ${pesos(Math.abs(q))}${extra}`; };
   $("cuenta").textContent = !vendedores.length ? "" :
-    filtro === "ret" ? `${nRet} retirado${nRet === 1 ? "" : "s"} · Ya pagado ${pesos(totRet)}${kgRet ? ` · ≈ ${kg(kgRet)}` : ""}${queda(kgRet, totRet)}` :
-    filtro === "todos" ? `Ya pagado ${pesos(totRet)}${kgRet ? ` (≈ ${kg(kgRet)})` : ""} · Falta pagar ${pesos(gran)}${kgPend ? ` (≈ ${kg(kgPend)})` : ""}${queda(kgRet + kgPend, totRet + gran, " en total")}` :
-    `${pend} por retirar · Falta pagar ${pesos(gran)}${kgPend ? ` · ≈ ${kg(kgPend)}` : ""}${queda(kgPend, gran)}`;
+    filtro === "ret" ? `${nRet} retirado${nRet === 1 ? "" : "s"} · Ya pagado ${pesos(totRet)}${kgRet ? ` · ≈ ${kg(kgRet)}` : ""}${queda(kgRet, vRet, totRet)}` :
+    filtro === "todos" ? `Ya pagado ${pesos(totRet)}${kgRet ? ` (≈ ${kg(kgRet)})` : ""} · Falta pagar ${pesos(gran)}${kgPend ? ` (≈ ${kg(kgPend)})` : ""}${queda(kgRet + kgPend, vRet + vPend, totRet + gran, " en total")}` :
+    `${pend} por retirar · Falta pagar ${pesos(gran)}${kgPend ? ` · ≈ ${kg(kgPend)}` : ""}${queda(kgPend, vPend, gran)}`;
 }
 function render(){ dibujarLista(); dibujarProxima(); dibujarMapa(); pintarRed(); }
 
@@ -1194,6 +1200,7 @@ window.abrirConfig = () => {
   $("cfgDir").value = cfg.dir; $("cfgLoc").value = cfg.loc; $("cfgRadio").value = cfg.radio;
   pintarPesos(Object.fromEntries(Object.keys(PRECIOS).map(k => [k, pesoDe(k)])));
   $("cfgVentaKg").value = cfg.ventaKg ? Number(cfg.ventaKg).toLocaleString("es-AR") : "";
+  $("cfgVentaKgPlat").value = cfg.ventaKgPlat ? Number(cfg.ventaKgPlat).toLocaleString("es-AR") : "";
   $("cfgLogo").src = cfg.logo || "icons/icon-192.png";
   pintarUbicCfg(); pintarRed();
   abrirDlg($("cfg"));
@@ -1267,6 +1274,7 @@ window.guardarConfig = async () => {
   cfgTemp.radio = Math.min(500, Math.max(10, +$("cfgRadio").value || 50));
   cfgTemp.pesos = leerPesos();
   cfgTemp.ventaKg = num($("cfgVentaKg").value);
+  cfgTemp.ventaKgPlat = num($("cfgVentaKgPlat").value);
   cfgTemp.mensaje = $("cfgMsg").value.trim() || MENSAJE;
   cfgTemp.wspAbre = $("cfgWspModo").value;
   let aviso = "";
