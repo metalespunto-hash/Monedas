@@ -263,9 +263,7 @@
 <div class="card">
  <div class="stats">
   <div class="stat"><small>Por retirar</small><b id="stPend">0</b><small id="stKg"></small></div>
-  <div class="stat"><small>Falta pagar</small><b id="stTotal">$0</b></div>
-  <div class="stat"><small>Retirados</small><b id="stRet">0</b><small id="stRetKg"></small></div>
-  <div class="stat"><small>Ya pagado</small><b id="stPagado">$0</b></div>
+  <div class="stat"><small>Total a pagar</small><b id="stTotal">$0</b></div>
   <div class="stat full gan" id="stGan" style="display:none"><div style="min-width:0"><small>Ganancia de lo retirado</small><b id="stGanRet">$0</b><small id="stGanDet"></small></div>
    <div style="min-width:0;margin-left:auto;text-align:right"><small>Lo que falta te deja</small><b id="stGanPend">$0</b></div></div>
   <div class="stat full"><i data-i="home"></i><div style="min-width:0"><small>Salida</small><b id="stOrigen">-</b></div><button class="btn ghost" onclick="abrirConfig()">Cambiar</button></div>
@@ -1146,10 +1144,6 @@ function dibujarLista(){
   const kgPend = vendedores.filter(v => !v.retirado).reduce((s, v) => s + kilosDe(v), 0);
   $("stKg").textContent = kgPend ? `≈ ${kg(kgPend)} de monedas` : "";
   $("stTotal").textContent = pesos(gran);
-  $("stRet").textContent = ret;
-  $("stPagado").textContent = pesos(pagado);
-  const kgRet = vendedores.filter(v => v.retirado).reduce((s, v) => s + kilosDe(v), 0);
-  $("stRetKg").textContent = kgRet ? `≈ ${kg(kgRet)} de monedas` : "";
   $("stGan").style.display = hayVenta() ? "flex" : "none";
   if (hayVenta()){
     const vR = vendedores.filter(v => v.retirado), vP = vendedores.filter(v => !v.retirado);
@@ -1161,11 +1155,7 @@ function dibujarLista(){
   }
   $("stOrigen").textContent = nombreOrigen();
   $("badge").textContent = pend || "";
-  // El resumen muestra lo que corresponde al filtro: lo que falta pagar o lo que ya se pagó
-  $("cuenta").textContent = !vendedores.length ? "" :
-    filtro === "pend" ? `${pend} por retirar · Falta pagar ${pesos(gran)}` :
-    filtro === "ret"  ? `${ret} retirado${ret === 1 ? "" : "s"} · Pagado ${pesos(pagado)}` :
-    `Pagado ${pesos(pagado)} (${ret}) · Falta pagar ${pesos(gran)} (${pend})`;
+  $("cuenta").textContent = vendedores.length ? `${pend} por retirar de ${vendedores.length} · Total ${pesos(gran)}` : "";
 }
 function render(){ dibujarLista(); dibujarProxima(); dibujarMapa(); pintarRed(); }
 
