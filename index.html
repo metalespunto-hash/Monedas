@@ -175,7 +175,12 @@
  .num{background:var(--brand);color:#fff;border-radius:10px;min-width:30px;height:30px;display:grid;place-items:center;font-weight:750;font-size:14px;flex:none}
  .vname{flex:1;min-width:0}
  .vname b{font-size:17px;display:block}
- .vtot{font-weight:750;font-size:19px;color:var(--ok-ink);white-space:nowrap}
+ .vtot{font-weight:750;font-size:19px;color:var(--ok-ink);white-space:nowrap;text-align:right;line-height:1.15}
+ .vtot small{display:block;font-size:12px;font-weight:650;color:var(--muted)}
+ .kgform{color:var(--ok-ink);font-weight:700;margin-left:4px}
+ .pesos{display:grid;grid-template-columns:1fr 96px auto;gap:8px 10px;align-items:center}
+ .pesos b{font-size:14px} .pesos small{white-space:nowrap}
+ .pesos input{min-height:42px !important;padding:8px 10px !important;text-align:center}
  .vname{cursor:pointer}
  .lapiz{font:inherit;font-size:13px;font-weight:700;display:flex;align-items:center;gap:4px;border:1.5px solid var(--line);background:var(--soft);color:var(--brand-ink);
   border-radius:10px;padding:5px 9px;cursor:pointer;flex:none;margin-left:2px}
@@ -252,7 +257,7 @@
 
 <div class="card">
  <div class="stats">
-  <div class="stat"><small>Por retirar</small><b id="stPend">0</b></div>
+  <div class="stat"><small>Por retirar</small><b id="stPend">0</b><small id="stKg"></small></div>
   <div class="stat"><small>Total a pagar</small><b id="stTotal">$0</b></div>
   <div class="stat full"><i data-i="home"></i><div style="min-width:0"><small>Salida</small><b id="stOrigen">-</b></div><button class="btn ghost" onclick="abrirConfig()">Cambiar</button></div>
  </div>
@@ -286,7 +291,7 @@
 </div>
 <div class="savebar">
  <button class="btn ghost icon" id="btnCancelarEd" onclick="cancelarEdicion()" style="display:none" aria-label="Cancelar edición"><i data-i="x"></i></button>
- <div><small>Total a pagar</small><b id="totalForm">$0</b></div>
+ <div><small>Total a pagar <span id="kgForm" class="kgform"></span></small><b id="totalForm">$0</b></div>
  <button class="btn" id="btnGuardar" onclick="guardar()"><i data-i="check"></i>Guardar</button>
 </div>
 </section>
@@ -328,6 +333,12 @@
     <button class="btn ghost sm" onclick="fijarAca()"><i data-i="crosshair"></i>Usar el lugar donde estoy parado ahora</button>
    </div>
    <div class="ok-line" id="cfgUbic"></div>
+  </section>
+  <section>
+   <h3>Peso de las monedas</h3>
+   <p class="help">Gramos que pesa una moneda. Con esto la app calcula los kilos de cada vendedor y cuántas monedas entran en un kilo.</p>
+   <div class="pesos" id="cfgPesos"></div>
+   <button class="btn ghost sm" style="margin-top:10px" onclick="pesosOriginales()">Volver a los pesos originales</button>
   </section>
   <section>
    <h3>Modo automático</h3>
@@ -382,7 +393,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-01-a";
+var VERSION="2026-12-02-a";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -538,8 +549,17 @@ window.calc = () => {
     i.closest(".coin").classList.toggle("has", n > 0);
   });
   $("totalForm").textContent = pesos(t);
+  const m = {}; document.querySelectorAll("[data-m]").forEach(i => m[i.dataset.m] = +i.value||0);
+  const k = kilosDeMonedas(m); $("kgForm").textContent = k ? "≈ " + kg(k) : "";
 };
 function totalDe(v){ let t=0; for (const k in PRECIOS) t += (v.monedas?.[k]||0)*PRECIOS[k]; return t; }
+// ---------- Peso de las monedas ----------
+// Gramos por unidad (se cambian en Configuración). Sin peso = no cuenta para los kilos.
+const PESOS = {"10 pesos":9,"2 pesos":7.2,"1 peso":6.35,"50 centavos":5.8,"25 centavos":5.4,"25 plateada":null,"Llaves":15.4};
+const pesoDe = k => { const g = (cfg.pesos || {})[k]; return g === undefined ? PESOS[k] : g; };
+function kilosDeMonedas(m){ let g = 0; for (const k in PRECIOS){ const p = pesoDe(k); if (p) g += (m?.[k]||0) * p; } return g / 1000; }
+const kilosDe = v => kilosDeMonedas(v.monedas);
+const kg = n => n.toLocaleString("es-AR", {minimumFractionDigits: n < 10 ? 2 : 1, maximumFractionDigits: n < 10 ? 2 : 1}) + " kg";
 
 // Fecha y hora vacías se ven en gris
 ["dia","hora"].forEach(id => { const el=$(id); const f=()=>el.classList.toggle("vacio", !el.value); el.addEventListener("input", f); el.addEventListener("change", f); f(); });
@@ -954,7 +974,7 @@ function dibujarProxima(){
    <div class="nm">${esc(p.nombre)} ${esc(p.apellido)}</div>
    <div class="ln">${ico("pin")}<span>${esc(p.direccion)}, ${esc(p.localidad)}</span></div>
    ${w ? `<div class="ln">${ico("calendar")}<span>${esc(w)}</span></div>` : ""}
-   <div class="pay"><span>Pagar</span><b>${pesos(totalDe(p))}</b></div>
+   <div class="pay"><span>Pagar${kilosDe(p) ? `<br><small style="opacity:.85">≈ ${kg(kilosDe(p))} de monedas</small>` : ""}</span><b>${pesos(totalDe(p))}</b></div>
    <div class="stack">
     <div class="grid3">
      <a class="btn light" href="${mapsLink(p)}" target="_blank" rel="noopener">${ico("nav")}Maps</a>
@@ -1055,7 +1075,7 @@ function dibujarLista(){
     (!q || norm(`${v.nombre} ${v.apellido} ${v.direccion} ${v.localidad} ${v.telefono}`).includes(q)));
   const html = lista.map(v => {
     const t = totalDe(v), id = esc(v.id), ab = abiertos.has(String(v.id));
-    const monedas = Object.entries(v.monedas||{}).filter(([,c])=>c>0).map(([k,c])=>`<span class="chip coin">${c} × ${esc(k)}</span>`).join("");
+    const monedas = Object.entries(v.monedas||{}).filter(([,c])=>c>0).map(([k,c])=>`<span class="chip coin">${c} × ${esc(k)}${pesoDe(k) ? ` · ${kg(c * pesoDe(k) / 1000)}` : ""}</span>`).join("");
     const chips = [
       v.retirado ? `<span class="chip done">Retirado</span>` : "",
       esTmp(v.id) ? `<span class="chip up">Sin subir</span>` : "",
@@ -1069,7 +1089,7 @@ function dibujarLista(){
      <div class="vh">
       ${v.orden<999 && !v.retirado ? `<span class="num">${v.orden}</span>` : ""}
       <div class="vname" onclick="editar('${id}')"><b>${esc(v.nombre)} ${esc(v.apellido)}</b></div>
-      <div class="vtot">${pesos(t)}</div>
+      <div class="vtot">${pesos(t)}${kilosDe(v) ? `<small>≈ ${kg(kilosDe(v))}</small>` : ""}</div>
       <button class="lapiz" onclick="editar('${id}')" aria-label="Editar">${ico("edit")}Editar</button>
      </div>
      <div class="meta">${ico("pin")}<span>${esc(v.direccion)}, ${esc(v.localidad)}</span></div>
@@ -1104,6 +1124,8 @@ function dibujarLista(){
   document.querySelectorAll("#seg button").forEach(x => x.classList.toggle("on", x.dataset.f === filtro));
   $("btnLimpiar").style.display = filtro==="ret" && lista.length ? "flex" : "none";
   $("stPend").textContent = pend;
+  const kgPend = vendedores.filter(v => !v.retirado).reduce((s, v) => s + kilosDe(v), 0);
+  $("stKg").textContent = kgPend ? `≈ ${kg(kgPend)} de monedas` : "";
   $("stTotal").textContent = pesos(gran);
   $("stOrigen").textContent = nombreOrigen();
   $("badge").textContent = pend || "";
@@ -1116,6 +1138,20 @@ function abrirDlg(d){ document.body.classList.add("modal"); d.showModal(); d.que
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => document.body.classList.remove("modal")));
 
 // ---------- Configuración ----------
+const porKilo = g => g ? `1 kg ≈ ${Math.round(1000 / g)} u.` : "sin peso";
+function pintarPesos(p){
+  $("cfgPesos").innerHTML = Object.keys(PRECIOS).map(k => `<b>${k}</b>
+    <input type="text" inputmode="decimal" data-peso="${k}" value="${p[k] ? String(p[k]).replace(".", ",") : ""}" placeholder="gramos" aria-label="Gramos de ${k}">
+    <small data-xkg="${k}">${porKilo(p[k])}</small>`).join("");
+  document.querySelectorAll("[data-peso]").forEach(i => i.addEventListener("input", () => {
+    const g = parseFloat(i.value.replace(",", ".")); document.querySelector(`[data-xkg="${i.dataset.peso}"]`).textContent = porKilo(g > 0 ? g : null);
+  }));
+}
+function leerPesos(){
+  const p = {}; document.querySelectorAll("[data-peso]").forEach(i => { const g = parseFloat(i.value.replace(",", ".")); p[i.dataset.peso] = g > 0 ? g : null; });
+  return p;
+}
+window.pesosOriginales = () => pintarPesos({...PESOS});
 function aplicarLogo(){
   $("appleIcon").href = cfg.logo || "icons/apple-touch-icon.png";
   $("favicon").href = cfg.logo || "icons/favicon-64.png";
@@ -1130,6 +1166,7 @@ window.abrirConfig = () => {
   $("cfgWspModo").value = modoEnlace() ? "link" : "app";
   document.querySelectorAll('input[name=origen]').forEach(r => r.checked = r.value===cfg.origen);
   $("cfgDir").value = cfg.dir; $("cfgLoc").value = cfg.loc; $("cfgRadio").value = cfg.radio;
+  pintarPesos(Object.fromEntries(Object.keys(PRECIOS).map(k => [k, pesoDe(k)])));
   $("cfgLogo").src = cfg.logo || "icons/icon-192.png";
   pintarUbicCfg(); pintarRed();
   abrirDlg($("cfg"));
@@ -1201,6 +1238,7 @@ window.guardarConfig = async () => {
   const sepCfg = separarLocalidad(cfgTemp.dir);
   if (sepCfg.loc){ cfgTemp.dir = sepCfg.dir; cfgTemp.loc = sepCfg.loc; }
   cfgTemp.radio = Math.min(500, Math.max(10, +$("cfgRadio").value || 50));
+  cfgTemp.pesos = leerPesos();
   cfgTemp.mensaje = $("cfgMsg").value.trim() || MENSAJE;
   cfgTemp.wspAbre = $("cfgWspModo").value;
   let aviso = "";
