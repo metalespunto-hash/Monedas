@@ -182,6 +182,16 @@
  .next .gana,.next .pierde{color:#fff}
  .pesos{display:grid;grid-template-columns:1fr 78px 82px;gap:8px;align-items:center}
  .pesos b{font-size:14px;display:block} .pesos small{white-space:nowrap;display:block;font-size:12px}
+ .aviso{background:var(--gold-soft);color:var(--gold-ink) !important;border-radius:12px;padding:10px 12px}
+ .cajatop{background:var(--ok-soft);border-radius:14px;padding:12px 14px}
+ .cajatop small{display:block;color:var(--ok-ink);font-weight:650}
+ .cajatop b{font-size:28px;color:var(--ok-ink);letter-spacing:-.02em}
+ #cjDet{color:var(--muted) !important;font-weight:500 !important;margin-top:2px}
+ .movs{display:grid;gap:8px;padding:12px 0}
+ .mov{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+ .mov b{display:block;font-size:15px} .mov small{color:var(--muted)}
+ .mov .m{font-weight:750;white-space:nowrap}
+ .mov .btn{min-height:36px;width:36px}
  .calckg{margin-top:16px;padding:14px;border:1.5px dashed var(--line);border-radius:14px}
  .pesos .th{font-size:12px;font-weight:650;color:var(--muted);text-align:center}
  .pesos input{min-height:42px !important;padding:8px 10px !important;text-align:center}
@@ -269,6 +279,18 @@
  <label class="switch"><input type="checkbox" id="modoAuto" onchange="cambiarModo()"><span class="tr"></span><span><b>Modo automático</b><small id="modoEstado"></small></span></label>
  <div id="mapa"></div>
  <small id="estado"></small>
+</div>
+
+<div class="card caja">
+ <h2><i data-i="wallet"></i>Caja</h2>
+ <p class="help aviso" id="cajaAviso" style="display:none;margin:0 0 10px"></p>
+ <div class="cajatop"><small>Plata que tenés</small><b id="cjPlata">$0</b><small id="cjDet"></small></div>
+ <div class="stats" style="margin:12px 0">
+  <div class="stat"><small>Ganancia de lo vendido</small><b id="cjGan">$0</b></div>
+  <div class="stat"><small>Kilos sin vender</small><b id="cjStock">0 kg</b><small id="cjStockPlat"></small></div>
+ </div>
+ <div class="grid2"><button class="btn" onclick="abrirVenta()">Registrar venta</button><button class="btn ghost" onclick="abrirPlata()">Poner / sacar plata</button></div>
+ <button class="btn ghost sm" style="margin-top:8px" onclick="abrirMovs()">Ver movimientos</button>
 </div>
 </section>
 
@@ -394,6 +416,46 @@
  <div class="df"><button class="btn ghost" onclick="$('cfg').close()">Cancelar</button><button class="btn" id="btnCfg" onclick="guardarConfig()"><i data-i="check"></i>Guardar</button></div>
 </dialog>
 
+<!-- CAJA: REGISTRAR VENTA -->
+<dialog id="ventaDlg" class="sheet">
+ <div class="dh"><h2>Registrar venta</h2><button class="btn ghost icon" onclick="$('ventaDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
+ <div class="db">
+  <p class="help" style="margin:12px 0">Los kilos que vendiste y a cuánto te pagaron el kilo.</p>
+  <div class="grid2">
+   <label class="field"><span>Kilos vendidos</span><input id="vKg" type="text" inputmode="decimal" placeholder="Ej: 25,5"></label>
+   <label class="field"><span>Precio del kilo ($)</span><input id="vPrecio" type="text" inputmode="numeric"></label>
+   <label class="field"><span>Kilos de plateadas</span><input id="vKgPlat" type="text" inputmode="decimal" placeholder="0"></label>
+   <label class="field"><span>Kilo de plateadas ($)</span><input id="vPrecioPlat" type="text" inputmode="numeric"></label>
+  </div>
+  <label class="field" style="margin-top:10px"><span>Nota (opcional)</span><input id="vNota" placeholder="Ej: a quién le vendiste"></label>
+  <div class="totalbar"><span>Te entra</span><b id="vTotal">$0</b></div>
+ </div>
+ <div class="df"><button class="btn ghost" onclick="$('ventaDlg').close()">Cancelar</button><button class="btn" onclick="guardarVenta()"><i data-i="check"></i>Guardar venta</button></div>
+</dialog>
+
+<!-- CAJA: PONER / SACAR PLATA -->
+<dialog id="plataDlg" class="sheet">
+ <div class="dh"><h2>Poner o sacar plata</h2><button class="btn ghost icon" onclick="$('plataDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
+ <div class="db">
+  <div class="seg" style="margin:12px 0">
+   <button data-pl="pongo" onclick="tipoPlata('pongo')">Pongo plata</button>
+   <button data-pl="saco" onclick="tipoPlata('saco')">Saco plata</button>
+   <button data-pl="ajuste" onclick="tipoPlata('ajuste')">Corregir</button>
+  </div>
+  <p class="help" id="plHelp" style="margin:0 0 10px"></p>
+  <label class="field"><span id="plLbl">Monto ($)</span><input id="plMonto" type="text" inputmode="numeric" placeholder="Ej: 500.000"></label>
+  <label class="field" style="margin-top:10px"><span>Nota (opcional)</span><input id="plNota" placeholder="Ej: capital inicial"></label>
+  <label class="opt" id="plContarBox" style="margin-top:12px;display:none"><input type="checkbox" id="plContar"><span><b id="plContarTxt"></b><small>Para que la caja descuente lo que ya les pagaste antes de empezar a usarla.</small></span></label>
+ </div>
+ <div class="df"><button class="btn ghost" onclick="$('plataDlg').close()">Cancelar</button><button class="btn" onclick="guardarPlata()"><i data-i="check"></i>Guardar</button></div>
+</dialog>
+
+<!-- CAJA: MOVIMIENTOS -->
+<dialog id="movsDlg" class="sheet">
+ <div class="dh"><h2>Movimientos</h2><button class="btn ghost icon" onclick="$('movsDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
+ <div class="db"><div id="movsLista" class="movs"></div></div>
+</dialog>
+
 <!-- ELEGIR MENSAJE DE WHATSAPP -->
 <dialog id="wspDlg" class="sheet">
  <div class="dh"><h2>WhatsApp a <span id="wspNom"></span></h2><button class="btn ghost icon" onclick="$('wspDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
@@ -408,7 +470,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-03-c";
+var VERSION="2026-12-03-d";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -474,11 +536,13 @@ const LS = {
   set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
 let vendedores = LS.get("vendedores", []);   // copia local (sirve sin internet)
-let cola = LS.get("cola", []);               // cambios que falta subir
+let cola = LS.get("cola", []);
+let movs = LS.get("movs", []);               // movimientos de la caja (tabla "movimientos" en Supabase)
+let cajaOK = true;                           // false si en Supabase todavía no está la tabla "movimientos"               // cambios que falta subir
 const MENSAJE = "Hola {nombre}, voy en camino a retirar las monedas.";
 let cfg = Object.assign({origen:"dir", dir:"Urquiza 354", loc:"Andino", coord:null, radio:50, logo:null, mensaje:MENSAJE}, LS.get("config", {}));
 if (!cfg.coord && cfg.dir==="Urquiza 354" && cfg.loc==="Andino") cfg.coord = LS.get("casa", null);
-function guardarLocal(){ LS.set("vendedores", vendedores); LS.set("cola", cola); }
+function guardarLocal(){ LS.set("vendedores", vendedores); LS.set("cola", cola); LS.set("movs", movs); }
 
 let miPosT = 0, gpsId = null;
 let mapa=null, capa=null, mYo=null, linea=null, miPos=null, rutaKey="", procesando=new Set(), sincronizando=false, cfgTemp=null;
@@ -500,6 +564,7 @@ const ICONOS = {
   x:'<path d="M18 6 6 18M6 6l12 12"/>',
   wifi:'<path d="M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0M12 20h.01"/>',
   wifioff:'<path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2.3-1.6M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 11 5M12 20h.01"/>',
+  wallet:'<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16" cy="14.5" r="1.2"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', minus:'<path d="M5 12h14"/>',
   crosshair:'<circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/>',
   undo:'<path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/>',
@@ -817,9 +882,16 @@ window.sincronizar = async (manual) => {
   if (sincronizando || !sb || !navigator.onLine){ pintarRed(); return; }
   sincronizando = true; pintarRed();
   try{
-    while (cola.length){
-      const op = cola[0]; let error = null;
-      if (op.t==="ins"){
+    let i = 0;
+    while (i < cola.length){
+      const op = cola[i]; let error = null;
+      if (op.tabla === "movimientos"){
+        if (!cajaOK){ i++; continue; }                     // falta la tabla: quedan guardados en el celular
+        if (op.t==="ins") error = (await sb.from("movimientos").insert(op.datos)).error;
+        else if (op.t==="upd") error = (await sb.from("movimientos").update(op.datos).eq("id", op.id)).error;
+        else if (op.t==="del") error = (await sb.from("movimientos").delete().in("id", op.ids)).error;
+        if (error && faltaTabla(error)){ cajaOK = false; i++; continue; }
+      } else if (op.t==="ins"){
         const datos = {...op.datos};
         if (!datos.coord) datos.coord = await geocodificar(datos.direccion, datos.localidad);
         const r = await sb.from("vendedores").insert(datos).select("id").single();
@@ -827,7 +899,8 @@ window.sincronizar = async (manual) => {
         if (!error){
           const nuevo = r.data.id, v = porId(op.id);
           if (v){ v.id = nuevo; v.coord = datos.coord; }
-          cola.forEach(o => { if (o.id===op.id) o.id = nuevo; if (o.ids) o.ids = o.ids.map(i => i===op.id ? nuevo : i); });
+          cola.forEach(o => { if (o.id===op.id) o.id = nuevo; if (o.ids) o.ids = o.ids.map(i => i===op.id ? nuevo : i); if (o.datos && o.datos.vendedor_id === String(op.id)) o.datos.vendedor_id = String(nuevo); });
+          movs.forEach(m => { if (m.vendedor_id === String(op.id)) m.vendedor_id = String(nuevo); });
           if (!datos.coord) toast(`No pude ubicar en el mapa la dirección de ${datos.nombre}${errMapa}. Podés poner calle y número, o la esquina: "27 de Febrero y Provincias Unidas".`, "err");
         }
       } else if (op.t==="upd"){
@@ -840,28 +913,36 @@ window.sincronizar = async (manual) => {
         if (esErrorRed(error)) break;
         toast("No se pudo subir un cambio: " + error.message, "err");
       }
-      cola.shift(); guardarLocal();
+      cola.splice(i, 1); guardarLocal();
     }
-    if (!cola.length) await traer();
-    else if (manual) toast("No hay buena señal. Se reintenta solo.", "err");
+    if (!pendientes()) await traer();
+    else if (manual && pendientes()) toast("No hay buena señal. Se reintenta solo.", "err");
   } finally { sincronizando = false; render(); }
-  if (manual && !cola.length) toast("Todo subido");
+  if (manual && !pendientes()) toast("Todo subido");
 };
 async function traer(){
   if (!sb || !navigator.onLine) return;
   try{
     const { data, error } = await sb.from("vendedores").select("*");
     if (error){ if (!esErrorRed(error)) estado("Error de conexión: " + error.message); return; }
-    if (cola.length) return;           // hubo cambios mientras bajaba: primero se suben
+    if (pendientes()) return;          // hubo cambios mientras bajaba: primero se suben
     // los que se cargaron sin internet y todavía no subieron, se mantienen
     vendedores = (data||[]).concat(vendedores.filter(v => esTmp(v.id)));
+    const r2 = await sb.from("movimientos").select("*").order("creado");
+    if (r2.error){ if (faltaTabla(r2.error)) cajaOK = false; }
+    else {
+      const habia = cajaOK; cajaOK = true;
+      const sinSubir = m => cola.some(o => o.tabla === "movimientos" && o.t === "ins" && o.id === m.id);
+      movs = (r2.data || []).concat(movs.filter(sinSubir));
+      if (!habia && cola.some(o => o.tabla === "movimientos")) setTimeout(() => sincronizar(), 300);   // se creó la tabla: subir lo guardado
+    }
     guardarLocal(); render();
   }catch(e){}
 }
 window.addEventListener("online", () => { pintarRed(); toast("Volvió internet, subiendo cambios..."); sincronizar(); });
 window.addEventListener("offline", () => { pintarRed(); toast("Sin internet: seguís trabajando y se sube después"); });
 function pintarRed(){
-  const r = $("red"), n = cola.length;
+  const r = $("red"), n = pendientes();
   if (!navigator.onLine){ r.className = "pill off"; r.innerHTML = ico("wifioff") + (n ? `${n} sin subir` : "Sin internet"); }
   else if (n || sincronizando){ r.className = "pill sync"; r.innerHTML = ico("upload") + (n ? `Subiendo ${n}` : "Sincronizando"); }
   else { r.className = "pill"; r.innerHTML = ico("wifi") + "En línea"; }
@@ -886,6 +967,7 @@ window.guardar = () => {
     const ins = cola.find(o => o.t === "ins" && o.id === v.id);
     if (ins){ Object.assign(ins.datos, datos); Object.assign(v, datos); }   // todavía no se subió: se corrige lo que va a subir
     else cambiarLocal(v.id, datos);
+    if (v.retirado){ const mc = compraMov(v); if (mc) cambiarMov(mc.id, compraDe(v)); }   // la caja se corrige con lo nuevo
     limpiarForm(); hecho(); tab("lista");
     toast("Cambios guardados");
     if (mudo && !ins && navigator.onLine) geocodificar(base.direccion, base.localidad).then(c => {
@@ -955,7 +1037,11 @@ window.limpiarRetirados = () => {
   vendedores = vendedores.filter(v => !v.retirado);
   cola.push({t:"del", ids}); hecho();
 };
-window.cambiar = (id,campo,valor) => { cambiarLocal(id, {[campo]:valor}); hecho(); };
+window.cambiar = (id,campo,valor) => {
+  cambiarLocal(id, {[campo]:valor});
+  if (campo === "retirado"){ const v = porId(id); if (v) valor ? registrarCompra(v) : quitarCompra(v); }
+  hecho();
+};
 window.borrar = id => {
   const v = porId(id); if (!v || !confirm(`¿Borrar a ${v.nombre} ${v.apellido||""}?`)) return;
   vendedores = vendedores.filter(x => x!==v);
@@ -978,7 +1064,7 @@ const mapsLink = v => {
 window.retirarYSeguir = id => {
   const v = porId(id); if (!v || procesando.has(String(v.id))) return;
   procesando.add(String(v.id));
-  cambiarLocal(v.id, {retirado:true}); rutaKey=""; hecho();
+  cambiarLocal(v.id, {retirado:true}); registrarCompra(v); rutaKey=""; hecho();
   setTimeout(() => procesando.delete(String(v.id)), 5000);
   const p = proxima();
   toast(p ? `Listo. Próxima: ${p.nombre}` : "No quedan más paradas en la ruta");
@@ -1180,11 +1266,126 @@ function dibujarLista(){
     filtro === "todos" ? `Ya pagado ${pesos(totRet)}${kgRet ? ` (≈ ${kg(kgRet)})` : ""} · Falta pagar ${pesos(gran)}${kgPend ? ` (≈ ${kg(kgPend)})` : ""}${queda(kgRet + kgPend, vRet + vPend, totRet + gran, " en total")}` :
     `${pend} por retirar · Falta pagar ${pesos(gran)}${kgPend ? ` · ≈ ${kg(kgPend)}` : ""}${queda(kgPend, vPend, gran)}`;
 }
-function render(){ dibujarLista(); dibujarProxima(); dibujarMapa(); pintarRed(); }
+function render(){ dibujarLista(); dibujarProxima(); dibujarMapa(); pintarRed(); pintarCaja(); }
 
 // ---------- Ventanas: mientras están abiertas, la pantalla de atrás no se mueve ----------
 function abrirDlg(d){ document.body.classList.add("modal"); d.showModal(); d.querySelector(".db").scrollTop = 0; }
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => document.body.classList.remove("modal")));
+
+// ---------- Caja: lo que entra y lo que sale ----------
+// Movimientos: capital (pongo plata), retiro (saco plata), ajuste, compra (al marcar Retirado) y venta (kilos vendidos).
+// monto en positivo entra, en negativo sale. Las compras se guardan al retirar, así borrar retirados no cambia la caja.
+const pendientes = () => cola.filter(o => !(o.tabla === "movimientos" && !cajaOK)).length;
+const faltaTabla = e => /does not exist|could not find the table|PGRST205|42P01|schema cache/i.test(`${e && e.message} ${e && e.code}`);
+const nuevoId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+  : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); });
+const kgNum = t => { const n = parseFloat(String(t || "").replace(",", ".")); return n > 0 ? n : 0; };
+const r3 = n => Math.round(n * 1000) / 1000;
+function agregarMov(m){
+  const mov = {id: nuevoId(), creado: new Date().toISOString(), monto: 0, kilos: 0, kilos_plat: 0, monto_plat: 0, vendedor_id: null, detalle: "", ...m};
+  movs.push(mov); cola.push({t: "ins", tabla: "movimientos", id: mov.id, datos: {...mov}}); return mov;
+}
+function quitarMov(id){ movs = movs.filter(m => m.id !== id); cola.push({t: "del", tabla: "movimientos", ids: [id]}); }
+function cambiarMov(id, datos){ const m = movs.find(x => x.id === id); if (m) Object.assign(m, datos); cola.push({t: "upd", tabla: "movimientos", id, datos}); }
+const compraMov = v => movs.find(m => m.tipo === "compra" && String(m.vendedor_id) === String(v.id));
+function compraDe(v){
+  const n = (v.monedas && v.monedas["25 plateada"]) || 0, g = pesoDe("25 plateada");
+  const kPlat = g ? n * g / 1000 : 0;
+  return {monto: -totalDe(v), kilos: r3(kilosDe(v) - kPlat), kilos_plat: r3(kPlat), monto_plat: -(n * precioEn(v.monedas, "25 plateada")),
+          detalle: `${v.nombre || ""} ${v.apellido || ""}`.trim()};
+}
+function registrarCompra(v){ if (!compraMov(v)) agregarMov({tipo: "compra", vendedor_id: String(v.id), ...compraDe(v)}); }
+function quitarCompra(v){ const m = compraMov(v); if (m) quitarMov(m.id); }
+function calcCaja(){
+  let plata = 0, puse = 0, pague = 0, paguePlat = 0, kgC = 0, kgCP = 0, vendi = 0, kgV = 0, kgVP = 0;
+  movs.forEach(m => {
+    const mo = +m.monto || 0; plata += mo;
+    if (m.tipo === "compra"){ pague += -mo; paguePlat += -(+m.monto_plat || 0); kgC += +m.kilos || 0; kgCP += +m.kilos_plat || 0; }
+    else if (m.tipo === "venta"){ vendi += mo; kgV += +m.kilos || 0; kgVP += +m.kilos_plat || 0; }
+    else puse += mo;
+  });
+  // Ganancia: lo vendido menos lo que costaron esos kilos (al costo promedio de lo comprado)
+  const costoKg = kgC ? (pague - paguePlat) / kgC : 0, costoKgPlat = kgCP ? paguePlat / kgCP : 0;
+  return {plata, puse, pague, vendi, ganancia: Math.round(vendi - (kgV * costoKg + kgVP * costoKgPlat)),
+          stock: Math.max(0, kgC - kgV), stockPlat: Math.max(0, kgCP - kgVP)};
+}
+const conSigno = n => `${n < 0 ? "−" : ""}${pesos(Math.abs(Math.round(n)))}`;
+function pintarCaja(){
+  if (!$("cjPlata")) return;
+  const c = calcCaja();
+  $("cjPlata").textContent = conSigno(c.plata);
+  $("cjDet").textContent = movs.length ? `Pusiste ${conSigno(c.puse)} · Pagaste ${pesos(Math.round(c.pague))} · Vendiste ${pesos(Math.round(c.vendi))}` : "Tocá \"Poner / sacar plata\" para cargar con cuánto arrancás.";
+  $("cjGan").innerHTML = `<span class="${c.ganancia < 0 ? "pierde" : "gana"}">${conSigno(c.ganancia)}</span>`;
+  $("cjStock").textContent = kg(c.stock + c.stockPlat).replace(" kg", "") + " kg";
+  $("cjStockPlat").textContent = c.stockPlat ? `≈ ${kg(c.stockPlat)} de plateadas` : "";
+  const av = $("cajaAviso");
+  av.style.display = cajaOK ? "none" : "block";
+  av.textContent = "La caja se está guardando solo en este aparato: falta crear la tabla \"movimientos\" en Supabase. Cuando esté, se sube sola.";
+}
+// Registrar venta
+function totalVenta(){ return Math.round(kgNum($("vKg").value) * (num($("vPrecio").value) || 0) + kgNum($("vKgPlat").value) * (num($("vPrecioPlat").value) || 0)); }
+window.abrirVenta = () => {
+  const c = calcCaja();
+  $("vKg").value = ""; $("vKgPlat").value = ""; $("vNota").value = "";
+  $("vKg").placeholder = c.stock ? `Tenés ≈ ${kg(c.stock)}` : "Ej: 25,5";
+  $("vKgPlat").placeholder = c.stockPlat ? `Tenés ≈ ${kg(c.stockPlat)}` : "0";
+  $("vPrecio").value = cfg.ventaKg ? Number(cfg.ventaKg).toLocaleString("es-AR") : "";
+  $("vPrecioPlat").value = (cfg.ventaKgPlat || cfg.ventaKg) ? Number(cfg.ventaKgPlat || cfg.ventaKg).toLocaleString("es-AR") : "";
+  $("vTotal").textContent = "$0";
+  abrirDlg($("ventaDlg"));
+};
+["vKg", "vPrecio", "vKgPlat", "vPrecioPlat"].forEach(i => $(i).addEventListener("input", () => $("vTotal").textContent = pesos(totalVenta())));
+window.guardarVenta = () => {
+  const kgG = kgNum($("vKg").value), kgP = kgNum($("vKgPlat").value), total = totalVenta();
+  if (!kgG && !kgP) return toast("Poné los kilos que vendiste", "err");
+  if (!total) return toast("Falta el precio del kilo", "err");
+  agregarMov({tipo: "venta", monto: total, kilos: r3(kgG), kilos_plat: r3(kgP), monto_plat: Math.round(kgP * (num($("vPrecioPlat").value) || 0)), detalle: $("vNota").value.trim() || "Venta"});
+  $("ventaDlg").close(); hecho(); toast(`Venta guardada: entraron ${pesos(total)}`);
+};
+// Poner / sacar plata
+let tipoPl = "pongo";
+const sinCompra = () => vendedores.filter(v => v.retirado && !compraMov(v));
+window.tipoPlata = t => {
+  tipoPl = t;
+  document.querySelectorAll("[data-pl]").forEach(b => b.classList.toggle("on", b.dataset.pl === t));
+  $("plHelp").textContent = t === "pongo" ? "Plata que ponés para comprar monedas (por ejemplo, con cuánto arrancás)."
+    : t === "saco" ? "Plata que sacás de la caja para otra cosa."
+    : "Para que la caja coincida con la plata que tenés de verdad: poné cuánta plata tenés ahora.";
+  $("plLbl").textContent = t === "ajuste" ? "Plata que tenés ahora ($)" : "Monto ($)";
+};
+window.abrirPlata = () => {
+  $("plMonto").value = ""; $("plNota").value = ""; $("plContar").checked = false;
+  tipoPlata(movs.length ? "pongo" : "pongo");
+  const sc = sinCompra();
+  $("plContarBox").style.display = sc.length ? "flex" : "none";
+  const totSc = pesos(sc.reduce((s, v) => s + totalDe(v), 0));
+  $("plContarTxt").textContent = sc.length === 1 ? `Contar el retirado que ya tenés (${totSc}) como ya pagado` : `Contar los ${sc.length} retirados que ya tenés (${totSc}) como ya pagados`;
+  abrirDlg($("plataDlg"));
+};
+window.guardarPlata = () => {
+  const m = num($("plMonto").value), nota = $("plNota").value.trim(), contar = $("plContar").checked;
+  if (!m && !(tipoPl === "ajuste" && $("plMonto").value.trim() === "0") && !contar) return toast("Poné el monto", "err");
+  if (contar) sinCompra().forEach(v => registrarCompra(v));
+  if (tipoPl === "pongo" && m) agregarMov({tipo: "capital", monto: m, detalle: nota || "Puse plata"});
+  if (tipoPl === "saco" && m) agregarMov({tipo: "retiro", monto: -m, detalle: nota || "Saqué plata"});
+  if (tipoPl === "ajuste"){ const dif = (m || 0) - calcCaja().plata; if (dif) agregarMov({tipo: "ajuste", monto: dif, detalle: nota || "Corrección de caja"}); }
+  $("plataDlg").close(); hecho(); toast("Caja actualizada");
+};
+// Movimientos
+const TIPOS = {capital: "Puse plata", retiro: "Saqué plata", ajuste: "Corrección", compra: "Compra", venta: "Venta"};
+window.abrirMovs = () => { pintarMovs(); abrirDlg($("movsDlg")); };
+function pintarMovs(){
+  const lista = movs.slice().sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
+  $("movsLista").innerHTML = lista.length ? lista.map(m => {
+    const f = new Date(m.creado), cuando = isNaN(f) ? "" : f.toLocaleDateString("es-AR", {day: "numeric", month: "numeric"}) + " " + f.toLocaleTimeString("es-AR", {hour: "2-digit", minute: "2-digit"});
+    const kgs = (+m.kilos || 0) + (+m.kilos_plat || 0);
+    return `<div class="mov"><div><b>${esc(TIPOS[m.tipo] || m.tipo)}${m.detalle && m.detalle !== TIPOS[m.tipo] ? " · " + esc(m.detalle) : ""}</b><small>${cuando}${kgs ? " · ≈ " + kg(kgs) : ""}</small></div>
+      <span class="m ${m.monto < 0 ? "pierde" : "gana"}">${m.monto < 0 ? "−" : "+"}${pesos(Math.abs(Math.round(+m.monto || 0)))}</span>
+      ${m.tipo === "compra" ? `<span></span>` : `<button class="btn danger icon sm" onclick="borrarMov('${esc(m.id)}')" aria-label="Borrar">${ico("trash")}</button>`}</div>`;
+  }).join("") + `<p class="help" style="margin:4px 0 0">Las compras se borran solas si volvés a poner el vendedor como Pendiente.</p>`
+    : `<p class="vacia">Todavía no hay movimientos.</p>`;
+}
+window.borrarMov = id => { if (!confirm("¿Borrar este movimiento?")) return; quitarMov(id); hecho(); pintarMovs(); };
 
 // ---------- Configuración ----------
 const porKilo = g => g ? `1 kg ≈ ${Math.round(1000 / g)} u.` : "sin peso";
@@ -1367,7 +1568,10 @@ $("verApp").textContent = VERSION;
 { let t = "ruta"; try{ t = localStorage.getItem("tab") || "ruta"; }catch(e){} tab(["ruta","cargar","lista"].includes(t) ? t : "ruta"); }
 aplicarLogo();
 render();
-if (sb) sb.channel("vendedores-cambios").on("postgres_changes", {event:"*", schema:"public", table:"vendedores"}, () => { if (!cola.length && !sincronizando) traer(); }).subscribe();
+if (sb) sb.channel("vendedores-cambios")
+  .on("postgres_changes", {event:"*", schema:"public", table:"vendedores"}, () => { if (!pendientes() && !sincronizando) traer(); })
+  .on("postgres_changes", {event:"*", schema:"public", table:"movimientos"}, () => { if (!pendientes() && !sincronizando) traer(); })
+  .subscribe();
 sincronizar();
 </script>
 </body>
