@@ -182,6 +182,7 @@
  .next .gana,.next .pierde{color:#fff}
  .pesos{display:grid;grid-template-columns:1fr 78px 82px;gap:8px;align-items:center}
  .pesos b{font-size:14px;display:block} .pesos small{white-space:nowrap;display:block;font-size:12px}
+ .calckg{margin-top:16px;padding:14px;border:1.5px dashed var(--line);border-radius:14px}
  .pesos .th{font-size:12px;font-weight:650;color:var(--muted);text-align:center}
  .pesos input{min-height:42px !important;padding:8px 10px !important;text-align:center}
  .vname{cursor:pointer}
@@ -344,6 +345,15 @@
    <label class="field" style="margin-bottom:12px"><span>Te pagan el kilo de plateadas ($)</span><input type="text" inputmode="numeric" id="cfgVentaKgPlat" placeholder="Si es distinto, ej: 2.000"></label>
    <div class="pesos" id="cfgPesos"></div>
    <button class="btn ghost sm" style="margin-top:10px" onclick="pesosOriginales()">Volver a los pesos originales</button>
+   <div class="calckg">
+    <b>Calcular lo que pagás desde el kilo</b>
+    <p class="help" style="margin:4px 0 10px">Poné a cuánto querés pagar el kilo y la app llena "Pagás $" de cada moneda según su peso. Revisalos y tocá Guardar.</p>
+    <div class="grid2">
+     <label class="field"><span>Pagás el kilo ($)</span><input type="text" inputmode="numeric" id="cfgCompraKg" placeholder="Ej: 5.200"></label>
+     <label class="field"><span>Kilo de plateadas ($)</span><input type="text" inputmode="numeric" id="cfgCompraKgPlat" placeholder="Opcional"></label>
+    </div>
+    <button class="btn sm" style="margin-top:10px" onclick="calcularDesdeKilo()">Calcular precios por unidad</button>
+   </div>
   </section>
   <section>
    <h3>Modo automático</h3>
@@ -398,7 +408,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-03-b";
+var VERSION="2026-12-03-c";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1179,10 +1189,10 @@ document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () 
 // ---------- Configuración ----------
 const porKilo = g => g ? `1 kg ≈ ${Math.round(1000 / g)} u.` : "sin peso";
 const num = t => { const n = parseFloat(String(t||"").replace(/\./g, "").replace(",", ".")); return n > 0 ? n : null; };
-function pintarPesos(p){
+function pintarPesos(p, precios){
   $("cfgPesos").innerHTML = `<span class="th" style="text-align:left">Moneda</span><span class="th">Pagás $</span><span class="th">Gramos</span>` +
     Object.keys(PRECIOS).map(k => `<div><b>${k}</b><small data-xkg="${k}">${porKilo(p[k])}</small></div>
-    <input type="text" inputmode="numeric" data-precio="${k}" value="${precio(k)}" placeholder="$" aria-label="Lo que pagás por ${k}">
+    <input type="text" inputmode="numeric" data-precio="${k}" value="${(precios && precios[k]) || precio(k)}" placeholder="$" aria-label="Lo que pagás por ${k}">
     <input type="text" inputmode="decimal" data-peso="${k}" value="${p[k] ? String(p[k]).replace(".", ",") : ""}" placeholder="g" aria-label="Gramos de ${k}">`).join("");
   document.querySelectorAll("[data-peso]").forEach(i => i.addEventListener("input", () => {
     const g = parseFloat(i.value.replace(",", ".")); document.querySelector(`[data-xkg="${i.dataset.peso}"]`).textContent = porKilo(g > 0 ? g : null);
@@ -1193,7 +1203,20 @@ function leerPesos(){
   const p = {}; document.querySelectorAll("[data-peso]").forEach(i => { const g = parseFloat(i.value.replace(",", ".")); p[i.dataset.peso] = g > 0 ? g : null; });
   return p;
 }
-window.pesosOriginales = () => pintarPesos({...PESOS});
+window.pesosOriginales = () => pintarPesos({...PESOS}, leerPrecios());
+// Llena "Pagás $" de cada moneda: precio del kilo × gramos de la moneda (redondeado a pesos)
+window.calcularDesdeKilo = () => {
+  const kgGeneral = num($("cfgCompraKg").value), kgPlat = num($("cfgCompraKgPlat").value);
+  if (!kgGeneral && !kgPlat) return toast("Poné a cuánto querés pagar el kilo", "err");
+  const pesosAhora = leerPesos(); let n = 0;
+  document.querySelectorAll("[data-precio]").forEach(i => {
+    const k = i.dataset.precio, g = pesosAhora[k];
+    const kgPrecio = k === "25 plateada" ? kgPlat : kgGeneral;
+    if (!kgPrecio || !g) return;                      // sin precio para ese tipo o sin peso: no se toca
+    i.value = Math.max(1, Math.round(kgPrecio * g / 1000)); n++;
+  });
+  toast(n ? "Precios calculados. Revisalos y tocá Guardar." : "Falta el peso de esas monedas", n ? "" : "err");
+};
 function aplicarLogo(){
   $("appleIcon").href = cfg.logo || "icons/apple-touch-icon.png";
   $("favicon").href = cfg.logo || "icons/favicon-64.png";
@@ -1211,6 +1234,8 @@ window.abrirConfig = () => {
   pintarPesos(Object.fromEntries(Object.keys(PRECIOS).map(k => [k, pesoDe(k)])));
   $("cfgVentaKg").value = cfg.ventaKg ? Number(cfg.ventaKg).toLocaleString("es-AR") : "";
   $("cfgVentaKgPlat").value = cfg.ventaKgPlat ? Number(cfg.ventaKgPlat).toLocaleString("es-AR") : "";
+  $("cfgCompraKg").value = cfg.compraKg ? Number(cfg.compraKg).toLocaleString("es-AR") : "";
+  $("cfgCompraKgPlat").value = cfg.compraKgPlat ? Number(cfg.compraKgPlat).toLocaleString("es-AR") : "";
   $("cfgLogo").src = cfg.logo || "icons/icon-192.png";
   pintarUbicCfg(); pintarRed();
   abrirDlg($("cfg"));
@@ -1285,6 +1310,7 @@ window.guardarConfig = async () => {
   cfgTemp.pesos = leerPesos();
   cfgTemp.ventaKg = num($("cfgVentaKg").value);
   cfgTemp.precios = leerPrecios();
+  cfgTemp.compraKg = num($("cfgCompraKg").value); cfgTemp.compraKgPlat = num($("cfgCompraKgPlat").value);
   cfgTemp.ventaKgPlat = num($("cfgVentaKgPlat").value);
   cfgTemp.mensaje = $("cfgMsg").value.trim() || MENSAJE;
   cfgTemp.wspAbre = $("cfgWspModo").value;
