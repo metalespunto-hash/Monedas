@@ -192,6 +192,7 @@
  .mov b{display:block;font-size:15px} .mov small{color:var(--muted)}
  .mov .m{font-weight:750;white-space:nowrap}
  .mov .btn{min-height:36px;width:36px}
+ .mov .acc{display:flex;gap:6px}
  .calckg{margin-top:16px;padding:14px;border:1.5px dashed var(--line);border-radius:14px}
  .pesos .th{font-size:12px;font-weight:650;color:var(--muted);text-align:center}
  .pesos input{min-height:42px !important;padding:8px 10px !important;text-align:center}
@@ -319,7 +320,7 @@
  <div class="cajatop"><small>Plata que tenés</small><b id="cjPlata">$0</b><small id="cjDet"></small></div>
  <div class="stats" style="margin:12px 0">
   <div class="stat"><small>Ganancia de lo vendido</small><b id="cjGan">$0</b></div>
-  <div class="stat"><small>Kilos sin vender</small><b id="cjStock">0 kg</b><small id="cjStockPlat"></small></div>
+  <div class="stat"><small>Kilos sin vender</small><b id="cjStock">0 kg</b></div>
  </div>
  <div class="grid2"><button class="btn" onclick="abrirVenta()">Registrar venta</button><button class="btn ghost" onclick="abrirPlata()">Poner / sacar plata</button></div>
 </div>
@@ -426,10 +427,13 @@
 <dialog id="ventaDlg" class="sheet">
  <div class="dh"><h2>Registrar venta</h2><button class="btn ghost icon" onclick="$('ventaDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
  <div class="db">
-  <p class="help" style="margin:12px 0">Los kilos que vendiste y a cuánto te pagaron el kilo.</p>
+  <p class="help" style="margin:12px 0" id="vAyuda"></p>
   <div class="grid2">
-   <label class="field"><span>Kilos vendidos</span><input id="vKg" type="text" inputmode="decimal" placeholder="Ej: 25,5"></label>
+   <label class="field"><span id="vKgLbl">Kilos vendidos</span><input id="vKg" type="text" inputmode="decimal" placeholder="Ej: 25,5"></label>
    <label class="field"><span>Precio del kilo ($)</span><input id="vPrecio" type="text" inputmode="numeric"></label>
+  </div>
+  <label class="switch" style="padding-top:14px"><input type="checkbox" id="vAparte" onchange="ventaAparte()"><span class="tr"></span><span><b>Vendí las plateadas aparte</b><small>Prendelo si te pagaron las plateadas a otro precio.</small></span></label>
+  <div class="grid2" id="vPlatBox" style="display:none;margin-top:6px">
    <label class="field"><span>Kilos de plateadas</span><input id="vKgPlat" type="text" inputmode="decimal" placeholder="0"></label>
    <label class="field"><span>Kilo de plateadas ($)</span><input id="vPrecioPlat" type="text" inputmode="numeric"></label>
   </div>
@@ -437,6 +441,19 @@
   <div class="totalbar"><span>Te entra</span><b id="vTotal">$0</b></div>
  </div>
  <div class="df"><button class="btn ghost" onclick="$('ventaDlg').close()">Cancelar</button><button class="btn" onclick="guardarVenta()"><i data-i="check"></i>Guardar venta</button></div>
+</dialog>
+
+<!-- CAJA: EDITAR MOVIMIENTO -->
+<dialog id="movDlg" class="sheet">
+ <div class="dh"><h2 id="meTitulo">Editar</h2><button class="btn ghost icon" onclick="$('movDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
+ <div class="db">
+  <div class="grid2" style="margin-top:12px">
+   <label class="field"><span>Monto ($)</span><input id="meMonto" type="text" inputmode="numeric"></label>
+   <label class="field" id="meKilosBox"><span>Kilos</span><input id="meKilos" type="text" inputmode="decimal"></label>
+  </div>
+  <label class="field" style="margin-top:10px"><span>Nota</span><input id="meNota"></label>
+ </div>
+ <div class="df"><button class="btn ghost" onclick="$('movDlg').close()">Cancelar</button><button class="btn" onclick="guardarMovEdit()"><i data-i="check"></i>Guardar</button></div>
 </dialog>
 
 <!-- CAJA: PONER / SACAR PLATA -->
@@ -472,7 +489,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-04-c";
+var VERSION="2026-12-04-e";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1319,17 +1336,25 @@ function compraDe(v){
 function registrarCompra(v){ if (!compraMov(v)) agregarMov({tipo: "compra", vendedor_id: String(v.id), ...compraDe(v)}); }
 function quitarCompra(v){ const m = compraMov(v); if (m) quitarMov(m.id); }
 function calcCaja(){
-  let plata = 0, puse = 0, pague = 0, paguePlat = 0, kgC = 0, kgCP = 0, vendi = 0, kgV = 0, kgVP = 0;
+  let plata = 0, puse = 0, pague = 0, paguePlat = 0, kgC = 0, kgCP = 0, vendi = 0;
+  const ventas = [];
   movs.forEach(m => {
     const mo = +m.monto || 0; plata += mo;
     if (m.tipo === "compra"){ pague += -mo; paguePlat += -(+m.monto_plat || 0); kgC += +m.kilos || 0; kgCP += +m.kilos_plat || 0; }
-    else if (m.tipo === "venta"){ vendi += mo; kgV += +m.kilos || 0; kgVP += +m.kilos_plat || 0; }
+    else if (m.tipo === "venta"){ vendi += mo; ventas.push(m); }
     else puse += mo;
   });
-  // Ganancia: lo vendido menos lo que costaron esos kilos (al costo promedio de lo comprado)
-  const costoKg = kgC ? (pague - paguePlat) / kgC : 0, costoKgPlat = kgCP ? paguePlat / kgCP : 0;
-  return {plata, puse, pague, vendi, ganancia: Math.round(vendi - (kgV * costoKg + kgVP * costoKgPlat)),
-          stock: Math.max(0, kgC - kgV), stockPlat: Math.max(0, kgCP - kgVP)};
+  // Costo del kilo comprado: de todo junto, del resto (sin plateadas) y de las plateadas
+  const kgCompra = kgC + kgCP;
+  const costoTodo = kgCompra ? pague / kgCompra : 0, costoGen = kgC ? (pague - paguePlat) / kgC : costoTodo, costoPlat = kgCP ? paguePlat / kgCP : costoTodo;
+  let costoVendido = 0, kgVenta = 0, kgVendGen = 0, kgVendPlat = 0;
+  ventas.forEach(m => {
+    const k = +m.kilos || 0, kp = +m.kilos_plat || 0; kgVenta += k + kp;
+    if (kp > 0){ costoVendido += k * costoGen + kp * costoPlat; kgVendGen += k; kgVendPlat += kp; }   // plateadas aparte
+    else { costoVendido += k * costoTodo; const part = kgCompra ? kgCP / kgCompra : 0; kgVendPlat += k * part; kgVendGen += k * (1 - part); }   // mezcladas
+  });
+  return {plata, puse, pague, vendi, ganancia: Math.round(vendi - costoVendido), stock: Math.max(0, kgCompra - kgVenta),
+          stockGen: Math.max(0, kgC - kgVendGen), stockPlat: Math.max(0, kgCP - kgVendPlat)};
 }
 const conSigno = n => `${n < 0 ? "−" : ""}${pesos(Math.abs(Math.round(n)))}`;
 function pintarCaja(){
@@ -1339,31 +1364,41 @@ function pintarCaja(){
   $("cjPlata").textContent = conSigno(c.plata);
   $("cjDet").textContent = movs.length ? `Pusiste ${conSigno(c.puse)} · Pagaste ${pesos(Math.round(c.pague))} · Vendiste ${pesos(Math.round(c.vendi))}` : "Tocá \"Poner / sacar plata\" para cargar con cuánto arrancás.";
   $("cjGan").innerHTML = `<span class="${c.ganancia < 0 ? "pierde" : "gana"}">${conSigno(c.ganancia)}</span>`;
-  $("cjStock").textContent = kg(c.stock + c.stockPlat).replace(" kg", "") + " kg";
-  $("cjStockPlat").textContent = c.stockPlat ? `≈ ${kg(c.stockPlat)} de plateadas` : "";
+  $("cjStock").textContent = kg(c.stock);
   const av = $("cajaAviso");
   av.style.display = cajaOK ? "none" : "block";
   av.textContent = "La caja se está guardando solo en este aparato: falta crear la tabla \"movimientos\" en Supabase. Cuando esté, se sube sola.";
 }
 // Registrar venta
-function totalVenta(){ return Math.round(kgNum($("vKg").value) * (num($("vPrecio").value) || 0) + kgNum($("vKgPlat").value) * (num($("vPrecioPlat").value) || 0)); }
+const aparte = () => $("vAparte").checked;
+function totalVenta(){ return Math.round(kgNum($("vKg").value) * (num($("vPrecio").value) || 0) + (aparte() ? kgNum($("vKgPlat").value) * (num($("vPrecioPlat").value) || 0) : 0)); }
+window.ventaAparte = () => {
+  const c = calcCaja();
+  $("vPlatBox").style.display = aparte() ? "grid" : "none";
+  $("vKgLbl").textContent = aparte() ? "Kilos (sin plateadas)" : "Kilos vendidos";
+  $("vAyuda").textContent = aparte() ? "Los kilos del resto de las monedas y, abajo, los de las plateadas con su precio."
+    : "Los kilos que vendiste en total (con las plateadas incluidas) y a cuánto te pagaron el kilo.";
+  $("vKg").placeholder = aparte() ? (c.stockGen ? `Tenés ≈ ${kg(c.stockGen)}` : "Ej: 25,5") : (c.stock ? `Tenés ≈ ${kg(c.stock)}` : "Ej: 25,5");
+  $("vKgPlat").placeholder = c.stockPlat ? `Tenés ≈ ${kg(c.stockPlat)}` : "0";
+  $("vTotal").textContent = pesos(totalVenta());
+};
 window.abrirVenta = () => {
   const c = calcCaja();
-  $("vKg").value = ""; $("vKgPlat").value = ""; $("vNota").value = "";
-  $("vKg").placeholder = c.stock ? `Tenés ≈ ${kg(c.stock)}` : "Ej: 25,5";
-  $("vKgPlat").placeholder = c.stockPlat ? `Tenés ≈ ${kg(c.stockPlat)}` : "0";
+  $("vKg").value = ""; $("vNota").value = ""; $("vKgPlat").value = ""; $("vAparte").checked = false;
   $("vPrecio").value = cfg.ventaKg ? Number(cfg.ventaKg).toLocaleString("es-AR") : "";
-  $("vPrecioPlat").value = (cfg.ventaKgPlat || cfg.ventaKg) ? Number(cfg.ventaKgPlat || cfg.ventaKg).toLocaleString("es-AR") : "";
+  $("vPrecioPlat").value = cfg.ventaKgPlat ? Number(cfg.ventaKgPlat).toLocaleString("es-AR") : "";
+  ventaAparte();
   $("vTotal").textContent = "$0";
   abrirDlg($("ventaDlg"));
 };
 ["vKg", "vPrecio", "vKgPlat", "vPrecioPlat"].forEach(i => $(i).addEventListener("input", () => $("vTotal").textContent = pesos(totalVenta())));
 window.guardarVenta = () => {
-  const kgG = kgNum($("vKg").value), kgP = kgNum($("vKgPlat").value), total = totalVenta();
+  const kgG = kgNum($("vKg").value), kgP = aparte() ? kgNum($("vKgPlat").value) : 0, total = totalVenta();
   if (!kgG && !kgP) return toast("Poné los kilos que vendiste", "err");
   if (!total) return toast("Falta el precio del kilo", "err");
   const ganAntes = calcCaja().ganancia;
-  agregarMov({tipo: "venta", monto: total, kilos: r3(kgG), kilos_plat: r3(kgP), monto_plat: Math.round(kgP * (num($("vPrecioPlat").value) || 0)), detalle: $("vNota").value.trim() || "Venta"});
+  agregarMov({tipo: "venta", monto: total, kilos: r3(kgG), kilos_plat: r3(kgP), monto_plat: Math.round(kgP * (num($("vPrecioPlat").value) || 0)),
+              detalle: $("vNota").value.trim() || (aparte() ? "Venta (plateadas aparte)" : "Venta")});
   const c = calcCaja(), ganVenta = c.ganancia - ganAntes;
   $("ventaDlg").close(); hecho();
   toast(`Entraron ${pesos(total)} · ${ganVenta < 0 ? "perdiste" : "ganaste"} ${pesos(Math.abs(ganVenta))} · en caja ${conSigno(c.plata)}`);
@@ -1407,11 +1442,30 @@ function pintarMovs(){
     const kgs = (+m.kilos || 0) + (+m.kilos_plat || 0);
     return `<div class="mov"><div><b>${esc(TIPOS[m.tipo] || m.tipo)}${m.detalle && m.detalle !== TIPOS[m.tipo] ? " · " + esc(m.detalle) : ""}</b><small>${cuando}${kgs ? " · ≈ " + kg(kgs) : ""}</small></div>
       <span class="m ${m.monto < 0 ? "pierde" : "gana"}">${m.monto < 0 ? "−" : "+"}${pesos(Math.abs(Math.round(+m.monto || 0)))}</span>
-      ${m.tipo === "compra" ? `<span></span>` : `<button class="btn danger icon sm" onclick="borrarMov('${esc(m.id)}')" aria-label="Borrar">${ico("trash")}</button>`}</div>`;
-  }).join("") + `<p class="help" style="margin:4px 0 0">Las compras se borran solas si volvés a poner el vendedor como Pendiente.</p>`
+      <span class="acc"><button class="btn ghost icon sm" onclick="editarMov('${esc(m.id)}')" aria-label="Editar">${ico("edit")}</button><button class="btn danger icon sm" onclick="borrarMov('${esc(m.id)}')" aria-label="Borrar">${ico("trash")}</button></span></div>`;
+  }).join("") + `<p class="help" style="margin:4px 0 0">Las compras se anotan solas al marcar Retirado. Si te equivocaste, editalas o borralas acá.</p>`
     : `<div class="card vacia">Todavía no hay movimientos.</div>`;
 }
 window.borrarMov = id => { if (!confirm("¿Borrar este movimiento?")) return; quitarMov(id); hecho(); };
+// Editar un movimiento: monto, kilos y nota
+let movEdit = null;
+window.editarMov = id => {
+  const m = movs.find(x => x.id === id); if (!m) return;
+  movEdit = m;
+  $("meTitulo").textContent = `Editar: ${TIPOS[m.tipo] || m.tipo}`;
+  $("meMonto").value = Math.abs(Math.round(+m.monto || 0)).toLocaleString("es-AR");
+  $("meKilos").value = ((+m.kilos || 0) + (+m.kilos_plat || 0)) ? String(r3((+m.kilos || 0) + (+m.kilos_plat || 0))).replace(".", ",") : "";
+  $("meKilosBox").style.display = (m.tipo === "compra" || m.tipo === "venta") ? "flex" : "none";
+  $("meNota").value = m.detalle || "";
+  abrirDlg($("movDlg"));
+};
+window.guardarMovEdit = () => {
+  const m = movEdit; if (!m) return;
+  const monto = num($("meMonto").value) || 0, sale = (+m.monto || 0) < 0 || m.tipo === "compra" || m.tipo === "retiro";
+  const datos = {monto: sale ? -monto : monto, detalle: $("meNota").value.trim() || m.detalle};
+  if (m.tipo === "compra" || m.tipo === "venta") Object.assign(datos, {kilos: r3(kgNum($("meKilos").value)), kilos_plat: 0, monto_plat: 0});
+  cambiarMov(m.id, datos); $("movDlg").close(); hecho(); toast("Movimiento corregido");
+};
 
 // ---------- Configuración ----------
 const porKilo = g => g ? `1 kg ≈ ${Math.round(1000 / g)} u.` : "sin peso";
