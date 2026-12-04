@@ -56,7 +56,7 @@
  /* Con el teclado abierto, total y Guardar van arriba (debajo del encabezado): ningún teclado los tapa */
  body.teclado .savebar{position:absolute;top:calc(var(--hdr, 64px) + 8px);bottom:auto;left:max(12px, env(safe-area-inset-left, 0px));right:max(12px, env(safe-area-inset-right, 0px));z-index:1200}
  body.teclado #tab-cargar.on{padding-top:84px}
- nav.tabs{position:relative;flex:none;z-index:1100;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);
+ nav.tabs{position:relative;flex:none;z-index:1100;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);
   padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px rgba(15,23,42,.08)}
  nav.tabs button{font:inherit;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:12px;font-weight:650;position:relative;cursor:pointer;border-radius:12px}
  nav.tabs button .i{width:24px;height:24px}
@@ -281,17 +281,6 @@
  <small id="estado"></small>
 </div>
 
-<div class="card caja">
- <h2><i data-i="wallet"></i>Caja</h2>
- <p class="help aviso" id="cajaAviso" style="display:none;margin:0 0 10px"></p>
- <div class="cajatop"><small>Plata que tenés</small><b id="cjPlata">$0</b><small id="cjDet"></small></div>
- <div class="stats" style="margin:12px 0">
-  <div class="stat"><small>Ganancia de lo vendido</small><b id="cjGan">$0</b></div>
-  <div class="stat"><small>Kilos sin vender</small><b id="cjStock">0 kg</b><small id="cjStockPlat"></small></div>
- </div>
- <div class="grid2"><button class="btn" onclick="abrirVenta()">Registrar venta</button><button class="btn ghost" onclick="abrirPlata()">Poner / sacar plata</button></div>
- <button class="btn ghost sm" style="margin-top:8px" onclick="abrirMovs()">Ver movimientos</button>
-</div>
 </section>
 
 <!-- PESTAÑA CARGAR -->
@@ -322,6 +311,22 @@
 </div>
 </section>
 
+<!-- PESTAÑA CAJA -->
+<section class="tab" id="tab-caja">
+<div class="card caja">
+ <h2><i data-i="wallet"></i>Caja</h2>
+ <p class="help aviso" id="cajaAviso" style="display:none;margin:0 0 10px"></p>
+ <div class="cajatop"><small>Plata que tenés</small><b id="cjPlata">$0</b><small id="cjDet"></small></div>
+ <div class="stats" style="margin:12px 0">
+  <div class="stat"><small>Ganancia de lo vendido</small><b id="cjGan">$0</b></div>
+  <div class="stat"><small>Kilos sin vender</small><b id="cjStock">0 kg</b><small id="cjStockPlat"></small></div>
+ </div>
+ <div class="grid2"><button class="btn" onclick="abrirVenta()">Registrar venta</button><button class="btn ghost" onclick="abrirPlata()">Poner / sacar plata</button></div>
+</div>
+<div class="sect"><h2>Movimientos</h2></div>
+<div id="movsLista" class="movs"></div>
+</section>
+
 <!-- PESTAÑA VENDEDORES -->
 <section class="tab" id="tab-lista">
 <div class="filtros">
@@ -342,6 +347,7 @@
  <button data-tab="ruta" onclick="tab('ruta')"><i data-i="route"></i><span>Ruta</span></button>
  <button data-tab="cargar" onclick="tab('cargar')"><i data-i="userplus"></i><span>Cargar</span></button>
  <button data-tab="lista" onclick="tab('lista')"><i data-i="list"></i><span>Vendedores</span><b class="badge" id="badge"></b></button>
+ <button data-tab="caja" onclick="tab('caja')"><i data-i="wallet"></i><span>Caja</span></button>
 </nav>
 
 <!-- CONFIGURACIÓN -->
@@ -450,11 +456,7 @@
  <div class="df"><button class="btn ghost" onclick="$('plataDlg').close()">Cancelar</button><button class="btn" onclick="guardarPlata()"><i data-i="check"></i>Guardar</button></div>
 </dialog>
 
-<!-- CAJA: MOVIMIENTOS -->
-<dialog id="movsDlg" class="sheet">
- <div class="dh"><h2>Movimientos</h2><button class="btn ghost icon" onclick="$('movsDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
- <div class="db"><div id="movsLista" class="movs"></div></div>
-</dialog>
+
 
 <!-- ELEGIR MENSAJE DE WHATSAPP -->
 <dialog id="wspDlg" class="sheet">
@@ -470,7 +472,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-04-a";
+var VERSION="2026-12-04-b";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1332,6 +1334,7 @@ function calcCaja(){
 const conSigno = n => `${n < 0 ? "−" : ""}${pesos(Math.abs(Math.round(n)))}`;
 function pintarCaja(){
   if (!$("cjPlata")) return;
+  pintarMovs();
   const c = calcCaja();
   $("cjPlata").textContent = conSigno(c.plata);
   $("cjDet").textContent = movs.length ? `Pusiste ${conSigno(c.puse)} · Pagaste ${pesos(Math.round(c.pague))} · Vendiste ${pesos(Math.round(c.vendi))}` : "Tocá \"Poner / sacar plata\" para cargar con cuánto arrancás.";
@@ -1393,7 +1396,7 @@ window.guardarPlata = () => {
 };
 // Movimientos
 const TIPOS = {capital: "Puse plata", retiro: "Saqué plata", ajuste: "Corrección", compra: "Compra", venta: "Venta"};
-window.abrirMovs = () => { pintarMovs(); abrirDlg($("movsDlg")); };
+
 function pintarMovs(){
   const lista = movs.slice().sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
   $("movsLista").innerHTML = lista.length ? lista.map(m => {
@@ -1403,9 +1406,9 @@ function pintarMovs(){
       <span class="m ${m.monto < 0 ? "pierde" : "gana"}">${m.monto < 0 ? "−" : "+"}${pesos(Math.abs(Math.round(+m.monto || 0)))}</span>
       ${m.tipo === "compra" ? `<span></span>` : `<button class="btn danger icon sm" onclick="borrarMov('${esc(m.id)}')" aria-label="Borrar">${ico("trash")}</button>`}</div>`;
   }).join("") + `<p class="help" style="margin:4px 0 0">Las compras se borran solas si volvés a poner el vendedor como Pendiente.</p>`
-    : `<p class="vacia">Todavía no hay movimientos.</p>`;
+    : `<div class="card vacia">Todavía no hay movimientos.</div>`;
 }
-window.borrarMov = id => { if (!confirm("¿Borrar este movimiento?")) return; quitarMov(id); hecho(); pintarMovs(); };
+window.borrarMov = id => { if (!confirm("¿Borrar este movimiento?")) return; quitarMov(id); hecho(); };
 
 // ---------- Configuración ----------
 const porKilo = g => g ? `1 kg ≈ ${Math.round(1000 / g)} u.` : "sin peso";
@@ -1585,7 +1588,7 @@ if (window.visualViewport){
 
 // ---------- Arranque ----------
 $("verApp").textContent = VERSION;
-{ let t = "ruta"; try{ t = localStorage.getItem("tab") || "ruta"; }catch(e){} tab(["ruta","cargar","lista"].includes(t) ? t : "ruta"); }
+{ let t = "ruta"; try{ t = localStorage.getItem("tab") || "ruta"; }catch(e){} tab(["ruta","cargar","lista","caja"].includes(t) ? t : "ruta"); }
 aplicarLogo();
 render();
 if (sb) sb.channel("vendedores-cambios")
