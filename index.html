@@ -489,7 +489,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-04-e";
+var VERSION="2026-12-04-f";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1353,7 +1353,9 @@ function calcCaja(){
     if (kp > 0){ costoVendido += k * costoGen + kp * costoPlat; kgVendGen += k; kgVendPlat += kp; }   // plateadas aparte
     else { costoVendido += k * costoTodo; const part = kgCompra ? kgCP / kgCompra : 0; kgVendPlat += k * part; kgVendGen += k * (1 - part); }   // mezcladas
   });
-  return {plata, puse, pague, vendi, ganancia: Math.round(vendi - costoVendido), stock: Math.max(0, kgCompra - kgVenta),
+  // El costo de lo vendido nunca es mayor que lo pagado: si la balanza da más kilos que el peso estimado, eso es ganancia
+  costoVendido = Math.min(costoVendido, pague);
+  return {plata, puse, pague, vendi, ganancia: Math.round(vendi - costoVendido), enMonedas: Math.round(pague - costoVendido), stock: Math.max(0, kgCompra - kgVenta),
           stockGen: Math.max(0, kgC - kgVendGen), stockPlat: Math.max(0, kgCP - kgVendPlat)};
 }
 const conSigno = n => `${n < 0 ? "−" : ""}${pesos(Math.abs(Math.round(n)))}`;
@@ -1362,7 +1364,10 @@ function pintarCaja(){
   pintarMovs();
   const c = calcCaja();
   $("cjPlata").textContent = conSigno(c.plata);
-  $("cjDet").textContent = movs.length ? `Pusiste ${conSigno(c.puse)} · Pagaste ${pesos(Math.round(c.pague))} · Vendiste ${pesos(Math.round(c.vendi))}` : "Tocá \"Poner / sacar plata\" para cargar con cuánto arrancás.";
+  $("cjDet").innerHTML = movs.length
+    ? `= Capital ${conSigno(c.puse)} + Ganancia ${conSigno(c.ganancia)}${c.enMonedas ? ` − En monedas sin vender ${pesos(c.enMonedas)}` : ""}<br>Pagaste ${pesos(Math.round(c.pague))} · Vendiste ${pesos(Math.round(c.vendi))}`
+      + (c.puse > 0 ? `<br><b>Sin tocar el capital podés usar ${conSigno(Math.max(0, c.plata - c.puse))}</b>` : "")
+    : "Tocá \"Poner / sacar plata\" para cargar con cuánto arrancás.";
   $("cjGan").innerHTML = `<span class="${c.ganancia < 0 ? "pierde" : "gana"}">${conSigno(c.ganancia)}</span>`;
   $("cjStock").textContent = kg(c.stock);
   const av = $("cajaAviso");
