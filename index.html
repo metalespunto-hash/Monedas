@@ -472,7 +472,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-04-b";
+var VERSION="2026-12-04-c";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -635,7 +635,7 @@ $("localidad").innerHTML = opcionesLoc; $("cfgLoc").innerHTML = opcionesLoc;
 
 function toast(msg, tipo){
   const t = $("toast"); t.textContent = msg; t.className = "toast show " + (tipo||"");
-  clearTimeout(toast.h); toast.h = setTimeout(() => t.className = "toast", 3500);
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.className = "toast", msg.length > 60 ? 6000 : 3500);
 }
 const estado = msg => $("estado").textContent = msg || "";
 
@@ -1362,8 +1362,11 @@ window.guardarVenta = () => {
   const kgG = kgNum($("vKg").value), kgP = kgNum($("vKgPlat").value), total = totalVenta();
   if (!kgG && !kgP) return toast("Poné los kilos que vendiste", "err");
   if (!total) return toast("Falta el precio del kilo", "err");
+  const ganAntes = calcCaja().ganancia;
   agregarMov({tipo: "venta", monto: total, kilos: r3(kgG), kilos_plat: r3(kgP), monto_plat: Math.round(kgP * (num($("vPrecioPlat").value) || 0)), detalle: $("vNota").value.trim() || "Venta"});
-  $("ventaDlg").close(); hecho(); toast(`Venta guardada: entraron ${pesos(total)}`);
+  const c = calcCaja(), ganVenta = c.ganancia - ganAntes;
+  $("ventaDlg").close(); hecho();
+  toast(`Entraron ${pesos(total)} · ${ganVenta < 0 ? "perdiste" : "ganaste"} ${pesos(Math.abs(ganVenta))} · en caja ${conSigno(c.plata)}`);
 };
 // Poner / sacar plata
 let tipoPl = "pongo";
