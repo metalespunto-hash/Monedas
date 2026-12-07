@@ -637,7 +637,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-07-m";
+var VERSION="2026-12-07-n";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1519,31 +1519,34 @@ function compraDe(v){
 function registrarCompra(v){ if (!compraMov(v)) agregarMov({tipo: "compra", vendedor_id: String(v.id), ...compraDe(v)}); }
 function quitarCompra(v){ const m = compraMov(v); if (m) quitarMov(m.id); }
 function calcCaja(){
-  let plata = 0, puse = 0, saque = 0, pague = 0, paguePlat = 0, kgC = 0, kgCP = 0, vendi = 0;
-  const ventas = [];
-  movs.forEach(m => {
+  // Se recorre en orden de fecha: cada venta usa las monedas compradas ANTES de ella (al costo promedio de lo que había).
+  // Si la balanza da más kilos de los que había, lo de más es ganancia (no se come monedas compradas después).
+  let plata = 0, puse = 0, saque = 0, pague = 0, vendi = 0, costoVendido = 0;
+  const G = {kg: 0, c: 0}, P = {kg: 0, c: 0};   // monedas sin vender: el resto y las plateadas (kilos y lo que costaron)
+  const sacar = (b, f) => { const c = b.c * f; b.kg -= b.kg * f; b.c -= c; return c; };   // saca una parte (0 a 1) del montón
+  const costos = {};   // costo de cada venta (para el historial)
+  [...movs].sort((a, b) => String(a.creado || "").localeCompare(String(b.creado || ""))).forEach(m => {
     const mo = +m.monto || 0; plata += mo;
-    if (m.tipo === "compra"){ pague += -mo; paguePlat += -(+m.monto_plat || 0); kgC += +m.kilos || 0; kgCP += +m.kilos_plat || 0; }
-    else if (m.tipo === "venta"){ vendi += mo; ventas.push(m); }
+    if (m.tipo === "compra"){
+      const mp = -(+m.monto_plat || 0); pague += -mo;
+      G.kg += +m.kilos || 0; G.c += -mo - mp; P.kg += +m.kilos_plat || 0; P.c += mp;
+    } else if (m.tipo === "venta"){
+      vendi += mo; const k = +m.kilos || 0, kp = +m.kilos_plat || 0; let c = 0;
+      if (kp > 0){   // plateadas aparte
+        if (G.kg > 0) c += sacar(G, Math.min(1, k / G.kg));
+        if (P.kg > 0) c += sacar(P, Math.min(1, kp / P.kg));
+      } else {       // todo mezclado
+        const hay = G.kg + P.kg;
+        if (hay > 0){ const f = Math.min(1, k / hay); c = sacar(G, f) + sacar(P, f); }
+      }
+      costos[m.id] = c; costoVendido += c;
+    }
     else if (m.tipo === "retiro") saque += -mo;
     else puse += mo;
   });
-  // Costo del kilo comprado: de todo junto, del resto (sin plateadas) y de las plateadas
-  const kgCompra = kgC + kgCP;
-  const costoTodo = kgCompra ? pague / kgCompra : 0, costoGen = kgC ? (pague - paguePlat) / kgC : costoTodo, costoPlat = kgCP ? paguePlat / kgCP : costoTodo;
-  let costoVendido = 0, kgVenta = 0, kgVendGen = 0, kgVendPlat = 0;
-  const costos = {};   // costo de cada venta (para el historial)
-  ventas.forEach(m => {
-    const k = +m.kilos || 0, kp = +m.kilos_plat || 0; kgVenta += k + kp; let c;
-    if (kp > 0){ c = k * costoGen + kp * costoPlat; kgVendGen += k; kgVendPlat += kp; }   // plateadas aparte
-    else { c = k * costoTodo; const part = kgCompra ? kgCP / kgCompra : 0; kgVendPlat += k * part; kgVendGen += k * (1 - part); }   // mezcladas
-    costos[m.id] = c; costoVendido += c;
-  });
-  // El costo de lo vendido nunca es mayor que lo pagado: si la balanza da más kilos que el peso estimado, eso es ganancia
-  if (costoVendido > pague && costoVendido > 0){ const f = pague / costoVendido; Object.keys(costos).forEach(id => costos[id] *= f); }
-  costoVendido = Math.min(costoVendido, pague);
-  return {costos, plata, puse, saque, pague, vendi, ganancia: Math.round(vendi - costoVendido), enMonedas: Math.round(pague - costoVendido), stock: Math.max(0, kgCompra - kgVenta),
-          stockGen: Math.max(0, kgC - kgVendGen), stockPlat: Math.max(0, kgCP - kgVendPlat)};
+  const z = n => Math.abs(n) < 1e-6 ? 0 : n;
+  return {costos, plata, puse, saque, pague, vendi, ganancia: Math.round(vendi - costoVendido), enMonedas: Math.round(z(G.c + P.c)), stock: Math.max(0, z(G.kg + P.kg)),
+          stockGen: Math.max(0, z(G.kg)), stockPlat: Math.max(0, z(P.kg))};
 }
 const conSigno = n => `${n < 0 ? "−" : ""}${pesos(Math.abs(Math.round(n)))}`;
 function pintarCaja(){
@@ -1654,7 +1657,7 @@ function pintarGanancias(){
     return `<div class="venta"><div class="fila"><b>${fechaCorta(new Date(m.creado))}${kgs ? " · " + kg(kgs) : ""}</b></div>
       <span class="acc"><button class="btn ghost icon sm" onclick="editarMov('${esc(m.id)}')" aria-label="Editar">${ico("edit")}</button></span>
       ${f("Vendiste", pesos(Math.round(+m.monto || 0)))}${f("Te costó", pesos(Math.round(costo)))}${f("Ganancia", conSigno(gan), gan < 0 ? "pierde" : "gana")}</div>`;
-  }).join("") + `<p class="help" style="margin:4px 0 0">Lo que te costó sale del precio promedio del kilo que compraste.</p>`
+  }).join("") + `<p class="help" style="margin:4px 0 0">Lo que te costó sale del precio promedio del kilo de las monedas que tenías al momento de esa venta.</p>`
     : `<div class="card vacia">Todavía no registraste ventas.</div>`;
 }
 window.abrirGanancias = () => { pintarGanancias(); abrirDlg($("ganDlg")); };
