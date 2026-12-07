@@ -411,7 +411,8 @@
  <div class="dh"><button class="btn ghost icon" id="cfgVolver" onclick="cfgMenu()" aria-label="Volver" style="display:none"><i data-i="back"></i></button><h2 id="cfgTitulo">Configuración</h2><button class="btn ghost icon" onclick="$('cfg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
  <div class="db">
   <nav class="cfgmenu" id="cfgMenu">
-   <button onclick="cfgVer('salida')"><i data-i="home"></i><span><b>Lugar de salida</b><small>Desde dónde arranca la ruta</small></span><i data-i="chevr"></i></button>
+   <button onclick="cfgVer('midir')"><i data-i="home"></i><span><b>Mi dirección</b><small>Adónde te mandan las monedas por correo</small></span><i data-i="chevr"></i></button>
+   <button onclick="cfgVer('salida')"><i data-i="route"></i><span><b>Lugar de salida</b><small>Desde dónde arranca la ruta</small></span><i data-i="chevr"></i></button>
    <button onclick="cfgVer('monedas')"><i data-i="scale"></i><span><b>Monedas</b><small>Lo que pagás, pesos y precio de venta del kilo</small></span><i data-i="chevr"></i></button>
    <button onclick="cfgVer('link')"><i data-i="upload"></i><span><b>Link para vendedores</b><small>Horarios que pueden elegir y mensaje</small></span><i data-i="chevr"></i></button>
    <button onclick="cfgVer('wsp')"><i data-i="wsp"></i><span><b>WhatsApp</b><small>Mensaje predeterminado y cómo se abre</small></span><i data-i="chevr"></i></button>
@@ -421,6 +422,16 @@
    <button onclick="cfgVer('seguridad')"><i data-i="lock"></i><span><b>Seguridad</b><small>Clave para que solo vos veas tus datos</small></span><i data-i="chevr"></i></button>
    <button onclick="cfgVer('internet')"><i data-i="wifi"></i><span><b>Sin internet y versión</b><small>Cambios por subir y versión de la app</small></span><i data-i="chevr"></i></button>
   </nav>
+  <section data-sec="midir">
+   <h3>Mi dirección</h3>
+   <p class="help">Es la que ven los que te mandan monedas por correo (link de otras provincias). Poné la que quieras: tu casa, otra dirección o una sucursal del correo.</p>
+   <label class="field"><span>A nombre de (quién recibe)</span><input id="cfgCoNom" placeholder="Nombre y apellido"></label>
+   <label class="field" style="margin-top:10px"><span>Dirección</span><input id="cfgCoDir" placeholder="Calle y número, o sucursal del correo"></label>
+   <div class="grid2" style="margin-top:10px">
+    <label class="field"><span>Localidad</span><input id="cfgCoLoc" placeholder="Ej: Andino"></label>
+    <label class="field"><span>Código postal</span><input id="cfgCoCp" inputmode="numeric" placeholder="Ej: 2214"></label>
+   </div>
+  </section>
   <section data-sec="salida">
    <h3>Lugar de salida</h3>
    <p class="help">Desde acá se arma la ruta: primero va al vendedor más cercano, después al más cercano de ese, y así.</p>
@@ -428,7 +439,7 @@
    <label class="opt"><input type="radio" name="origen" value="gps"><span><b>Desde donde estoy ahora (GPS)</b><small>Sale de tu ubicación en el momento de armar la ruta. Si no hay GPS, usa la dirección de abajo.</small></span></label>
    <div class="stack" style="margin-top:6px">
     <label class="field"><span>Dirección de salida</span><input id="cfgDir" placeholder="Calle y número"></label>
-    <label class="field"><span>Localidad</span><select id="cfgLoc"></select></label>
+    <label class="field"><span>Localidad</span><input id="cfgLoc" list="locLista" placeholder="Escribí o elegí la localidad"><datalist id="locLista"></datalist></label>
     <button class="btn ghost sm" onclick="fijarAca()"><i data-i="crosshair"></i>Usar el lugar donde estoy parado ahora</button>
    </div>
    <div class="ok-line" id="cfgUbic"></div>
@@ -483,12 +494,7 @@
     <label class="field"><span>…pagás el kilo ($)</span><input id="cfgCoKg2" type="text" inputmode="numeric"></label>
    </div>
    <p class="help" style="margin:4px 0 0">Precio más alto para los que mandan más kilos. Dejalo vacío si no lo querés usar.</p>
-   <label class="field" style="margin-top:10px"><span>A nombre de (quién recibe)</span><input id="cfgCoNom" placeholder="Nombre y apellido"></label>
-   <label class="field" style="margin-top:10px"><span>Dirección donde lo mandan</span><input id="cfgCoDir" placeholder="Calle y número, o sucursal del correo"></label>
-   <div class="grid2" style="margin-top:10px">
-    <label class="field"><span>Localidad</span><input id="cfgCoLoc"></label>
-    <label class="field"><span>Código postal</span><input id="cfgCoCp" inputmode="numeric"></label>
-   </div>
+   <p class="help" style="margin:10px 0 0">La dirección adonde te lo mandan se pone en Configuración → Mi dirección.</p>
    <label class="field" style="margin-top:10px"><span>Mensaje que va con el link por correo</span><textarea id="cfgMsgCorreo" rows="3"></textarea></label>
   </section>
   <section data-sec="wsp">
@@ -631,7 +637,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-07-l";
+var VERSION="2026-12-07-m";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -806,7 +812,7 @@ const ico = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="current
 document.querySelectorAll("[data-i]").forEach(el => el.outerHTML = ico(el.dataset.i));
 
 const opcionesLoc = LOCALIDADES.map(l => `<option>${l}</option>`).join("");
-$("localidad").innerHTML = opcionesLoc; $("cfgLoc").innerHTML = opcionesLoc;
+$("localidad").innerHTML = opcionesLoc; $("locLista").innerHTML = opcionesLoc;
 
 function toast(msg, tipo){
   const t = $("toast"); t.textContent = msg; t.className = "toast show " + (tipo||"");
@@ -1781,7 +1787,7 @@ window.lkPara = t => {
   $("lkZonaBox").style.display = t === "zona" ? "block" : "none";
   $("lkCorreoBox").style.display = t === "correo" ? "block" : "none";
   const c = correoCfg();
-  $("lkCorreoBox").innerHTML = `Para gente de otras provincias. Pagás <b>${pesos(c.kg)} el kilo</b> (plateadas a ${pesos(precio("25 plateada"))} c/u), mínimo <b>${String(c.min).replace(".", ",")} kg</b>${c.kg2 > 0 && c.min2 > 0 ? `; desde ${String(c.min2).replace(".", ",")} kg, <b>${pesos(c.kg2)} el kilo</b>` : ""}. Lo mandan con pago en destino a: <b>${esc([c.nombre, c.dir, c.loc, c.cp && "CP " + c.cp].filter(Boolean).join(", ") || "falta la dirección (Configuración → Link para vendedores)")}</b>.`;
+  $("lkCorreoBox").innerHTML = `Para gente de otras provincias. Pagás <b>${pesos(c.kg)} el kilo</b> (plateadas a ${pesos(precio("25 plateada"))} c/u), mínimo <b>${String(c.min).replace(".", ",")} kg</b>${c.kg2 > 0 && c.min2 > 0 ? `; desde ${String(c.min2).replace(".", ",")} kg, <b>${pesos(c.kg2)} el kilo</b>` : ""}. Lo mandan con pago en destino a: <b>${esc([c.nombre, c.dir, c.loc, c.cp && "CP " + c.cp].filter(Boolean).join(", ") || "falta la dirección (Configuración → Mi dirección)")}</b>.`;
 };
 window.lkModo = t => {
   lkTipo = t;
@@ -1826,7 +1832,7 @@ function armarLink(){
 async function linkListo(){
   if (lkTipoPara === "correo"){
     const c = correoCfg();
-    if (!c.dir || !c.cp){ toast("Poné la dirección y el código postal donde te lo mandan, en Configuración → Link para vendedores", "err"); return null; }
+    if (!c.dir || !c.cp){ toast("Poné la dirección y el código postal donde te lo mandan, en Configuración → Mi dirección", "err"); return null; }
     if (pubLink) await pubLink;
     if (!linkCorto){ toast("Para el link por correo hace falta internet", "err"); return null; }
     return armarLink();
@@ -1991,7 +1997,7 @@ window.abrirConfig = () => {
 // Si escribís o cambiás la dirección de salida, se usa esa dirección (se marca sola "Desde una dirección fija").
 const usarDireccion = () => { document.querySelector('input[name=origen][value=dir]').checked = true; };
 $("cfgDir").addEventListener("input", () => { cfgTemp.coord = null; usarDireccion(); pintarUbicCfg(); });
-$("cfgLoc").addEventListener("change", () => { usarDireccion(); if ($("cfgDir").value !== GPS_FIJO){ cfgTemp.coord = null; pintarUbicCfg(); } });
+$("cfgLoc").addEventListener("input", () => { usarDireccion(); if ($("cfgDir").value !== GPS_FIJO){ cfgTemp.coord = null; pintarUbicCfg(); } });
 window.fijarAca = async () => {
   toast("Buscando tu ubicación...");
   const p = await posActual(true);
@@ -2051,7 +2057,7 @@ window.guardarConfig = async () => {
   const btn = $("btnCfg");
   cfgTemp.origen = document.querySelector('input[name=origen]:checked')?.value || "dir";
   cfgTemp.dir = $("cfgDir").value.trim() || "Urquiza 354";
-  cfgTemp.loc = $("cfgLoc").value;
+  cfgTemp.loc = $("cfgLoc").value.trim() || "Andino";
   const sepCfg = separarLocalidad(cfgTemp.dir);
   if (sepCfg.loc){ cfgTemp.dir = sepCfg.dir; cfgTemp.loc = sepCfg.loc; }
   cfgTemp.radio = Math.min(500, Math.max(10, +$("cfgRadio").value || 50));
