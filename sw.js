@@ -3,7 +3,7 @@
 // - Librerías (Leaflet, Supabase): copia guardada (tienen versión fija).
 // - Mapa: guarda los pedacitos de mapa que ya viste, para verlos sin internet.
 // - Supabase / buscador de direcciones / rutas: no se tocan (la app maneja la cola sin internet).
-const APP = "monedas-app-v2", LIBS = "monedas-libs-v1", TILES = "monedas-tiles-v1";
+const APP = "monedas-app-v3", LIBS = "monedas-libs-v1", TILES = "monedas-tiles-v1";
 const MAX_TILES = 1500;
 const PRE_APP = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-64.png"];
 const PRE_LIBS = [
@@ -21,7 +21,7 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => ![APP, LIBS, TILES].includes(k)).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => ![APP, LIBS, TILES, AVISOS].includes(k)).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -68,3 +68,33 @@ async function recortar(c) {
   const ks = await c.keys();
   for (let i = 0; i < ks.length - MAX_TILES; i++) await c.delete(ks[i]);
 }
+
+// ---------- Avisos (gente que se anota con el link) ----------
+// Llega el aviso: se muestra y el logo de la app suma un numerito. Al abrir la app el numerito se borra.
+const AVISOS = "monedas-avisos";
+async function cuenta(sumar) {
+  const c = await caches.open(AVISOS), r = await c.match("n");
+  const n = sumar ? (r ? +(await r.text()) || 0 : 0) + 1 : 0;
+  await c.put("n", new Response(String(n)));
+  return n;
+}
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(alAviso(d));
+});
+async function alAviso(d) {
+    const n = await cuenta(true);
+    try { if (self.navigator.setAppBadge) await self.navigator.setAppBadge(n); } catch (x) {}
+    await self.registration.showNotification(d.title || "Nuevo vendedor del link", {
+      body: d.body || "Alguien se anotó para venderte monedas", icon: "icons/icon-192.png", badge: "icons/icon-192.png", tag: "link-" + Date.now()
+    });
+}
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const ws = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (ws.length) { ws[0].postMessage({ ir: "lista" }); return ws[0].focus(); }
+    return self.clients.openWindow("./");
+  })());
+});
