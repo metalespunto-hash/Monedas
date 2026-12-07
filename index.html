@@ -233,6 +233,9 @@
  .chip.done{background:var(--ok-soft);color:var(--ok-ink);border-color:transparent}
  .chip.up{background:#dbeafe;color:#1d4ed8;border-color:transparent}
  .chip.link{background:var(--gold-soft);color:var(--gold-ink);border-color:transparent}
+ .origen{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+ .origen.zona{background:var(--gold-soft);color:var(--gold-ink);border-color:transparent}
+ .origen.correo{background:var(--brand-soft);color:var(--brand-ink);border-color:transparent}
  .meta{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:14px;margin-top:8px}
  .meta .i{width:16px;height:16px}
  .meta a{font-weight:600}
@@ -623,7 +626,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-07-j";
+var VERSION="2026-12-07-k";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1408,7 +1411,7 @@ function dibujarLista(){
     const chips = [
       v.retirado ? `<span class="chip done">Retirado</span>` : "",
       esTmp(v.id) ? `<span class="chip up">Sin subir</span>` : "",
-      v.monedas && v.monedas._link ? `<span class="chip link">${esNuevoLink(v) && !v.retirado ? "Nuevo · " : ""}${esCorreo(v) ? "por correo" : "del link"}</span>` : "",
+      v.monedas && v.monedas._link && esNuevoLink(v) && !v.retirado ? `<span class="chip link">Nuevo</span>` : "",
       !v.coord && !esTmp(v.id) && !esCorreo(v) ? `<span class="chip warn">Sin ubicación</span>` : "",
       esCorreo(v) && v.retirado && v.monedas._envio.costo ? `<span class="chip">Envío ${pesos(v.monedas._envio.costo)}</span>` : ""
     ].join("");
@@ -1419,7 +1422,7 @@ function dibujarLista(){
     return `<div class="card vend ${v.retirado?"done":""} ${ab?"abierto":""}">
      <div class="vh">
       ${v.orden<999 && !v.retirado ? `<span class="num">${v.orden}</span>` : ""}
-      <div class="vname" onclick="editar('${id}')"><b>${esc(v.nombre)} ${esc(v.apellido)}</b></div>
+      <div class="vname" onclick="editar('${id}')"><b>${esc(v.nombre)} ${esc(v.apellido)}</b>${origenDe(v)}</div>
       <div class="vtot">${pesos(t)}</div>
       <button class="lapiz" onclick="editar('${id}')" aria-label="Editar">${ico("edit")}Editar</button>
      </div>
@@ -1859,6 +1862,9 @@ async function avisarLinks(){
   }
   ubicandoLink = false; hecho();
 }
+// De dónde vino cada vendedor: cargado a mano, link de la zona o link por correo (con su provincia)
+const origenDe = v => esCorreo(v) ? `<span class="origen correo">Correo · ${esc(v.monedas._envio.provincia || v.localidad || "otra provincia")}</span>`
+  : (v.monedas && v.monedas._link) ? `<span class="origen zona">Link zona</span>` : `<span class="origen">A mano</span>`;
 const esNuevoLink = v => { const e = v.monedas && v.monedas._link && Date.parse(v.monedas._link.enviado); return e && Date.now() - e < 48 * 3600 * 1000; };
 
 // ---------- Seguridad (clave) ----------
