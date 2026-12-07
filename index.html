@@ -486,7 +486,6 @@
    <label class="field"><span>Día</span><input id="lkDia" type="date"></label>
    <label class="field" style="margin-top:10px"><span>Horarios de ese día (separados por coma)</span><input id="lkHor" placeholder="Ej: 9 a 12, 15 a 18"></label>
   </div>
-  <p class="help" style="margin:12px 0 0" id="lkFranjas"></p>
  </div>
  <div class="df"><button class="btn ghost" onclick="copiarLink()">Copiar link</button><button class="btn" onclick="compartirLink()"><i data-i="upload"></i>Compartir</button></div>
 </dialog>
@@ -557,7 +556,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-07-d";
+var VERSION="2026-12-07-g";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1589,33 +1588,50 @@ window.lkModo = t => {
   document.querySelectorAll("[data-lk]").forEach(b => b.classList.toggle("on", b.dataset.lk === t));
   $("lkDiaBox").style.display = t === "dia" ? "block" : "none";
 };
+// Link corto: los días, horarios y precios se guardan en Supabase (guardar_link) y el link queda .../vender/
+let linkCorto = false, pubLink = null;
+async function publicarLink(){
+  linkCorto = false;
+  if (!sb || !navigator.onLine) return false;
+  try{
+    const r = await sb.rpc("guardar_link", {datos: {a: agenda(), p: Object.fromEntries(Object.keys(PRECIOS).map(k => [k, precio(k)]))}});
+    linkCorto = !r.error;
+  }catch(e){}
+  return linkCorto;
+}
 window.abrirLink = () => {
+  pubLink = publicarLink();
   const hoy = new Date(); hoy.setMinutes(hoy.getMinutes() - hoy.getTimezoneOffset());
   $("lkDia").min = hoy.toISOString().slice(0, 10);
-  $("lkFranjas").textContent = `Días y horarios que van a poder elegir: ${resumenAgenda(agenda())}. Los cambiás en Configuración → Link para vendedores.`;
   $("lkDia").onchange = () => { const d = $("lkDia").value; if (d) $("lkHor").value = (agenda()[new Date(d + "T00:00:00").getDay()] || []).join(", "); };
   lkModo(lkTipo); abrirDlg($("linkDlg"));
 };
 function armarLink(){
   const fijo = lkTipo === "dia" ? $("lkDia").value : "";
+  if (linkCorto){
+    const u = new URL("vender/", location.href.split("?")[0]);
+    if (fijo){ u.searchParams.set("d", fijo); const h = separar($("lkHor").value).join(", "); u.searchParams.set("h", h); }
+    return u.href;
+  }
   const datos = {d: fijo, a: agenda(), p: Object.fromEntries(Object.keys(PRECIOS).map(k => [k, precio(k)]))};
   if (fijo) datos.f = separar($("lkHor").value);      // horarios de ese día (se pueden cambiar solo para este link)
   const c = btoa(unescape(encodeURIComponent(JSON.stringify(datos)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return new URL("form.html?c=" + c, location.href.split("?")[0]).href;
 }
-function linkListo(){
+async function linkListo(){
   if (lkTipo === "dia" && !$("lkDia").value){ toast("Elegí el día", "err"); return null; }
+  if (pubLink) await pubLink;
   if (lkTipo === "libre" && !Object.keys(agenda()).length){ toast("Activá al menos un día en Configuración → Link para vendedores", "err"); return null; }
   return armarLink();
 }
 window.compartirLink = async () => {
-  const url = linkListo(); if (!url) return;
+  const url = await linkListo(); if (!url) return;
   const texto = `${cfg.msgLink || MSG_LINK}\n${url}`;
   if (navigator.share){ try{ await navigator.share({text: texto}); $("linkDlg").close(); return; }catch(e){ if (e && e.name === "AbortError") return; } }
   window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank");
 };
 window.copiarLink = async () => {
-  const url = linkListo(); if (!url) return;
+  const url = await linkListo(); if (!url) return;
   try{ await navigator.clipboard.writeText(url); toast("Link copiado"); }
   catch(e){ const i = document.createElement("input"); i.value = url; document.body.appendChild(i); i.select(); document.execCommand("copy"); i.remove(); toast("Link copiado"); }
 };
