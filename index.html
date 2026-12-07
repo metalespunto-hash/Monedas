@@ -486,7 +486,6 @@
    <label class="field"><span>Día</span><input id="lkDia" type="date"></label>
    <label class="field" style="margin-top:10px"><span>Horarios de ese día (separados por coma)</span><input id="lkHor" placeholder="Ej: 9 a 12, 15 a 18"></label>
   </div>
-  <p class="help" style="margin:12px 0 0" id="lkFranjas"></p>
  </div>
  <div class="df"><button class="btn ghost" onclick="copiarLink()">Copiar link</button><button class="btn" onclick="compartirLink()"><i data-i="upload"></i>Compartir</button></div>
 </dialog>
@@ -557,7 +556,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-07-f";
+var VERSION="2026-12-07-g";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1604,7 +1603,6 @@ window.abrirLink = () => {
   pubLink = publicarLink();
   const hoy = new Date(); hoy.setMinutes(hoy.getMinutes() - hoy.getTimezoneOffset());
   $("lkDia").min = hoy.toISOString().slice(0, 10);
-  $("lkFranjas").textContent = `Días y horarios que van a poder elegir: ${resumenAgenda(agenda())}. Los cambiás en Configuración → Link para vendedores.`;
   $("lkDia").onchange = () => { const d = $("lkDia").value; if (d) $("lkHor").value = (agenda()[new Date(d + "T00:00:00").getDay()] || []).join(", "); };
   lkModo(lkTipo); abrirDlg($("linkDlg"));
 };
