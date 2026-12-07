@@ -123,7 +123,7 @@ await cargarDatos();
 document.body.classList.remove("cargando");
 const precios = Object.assign({}, PRECIOS, datos.p || {});
 
-$("localidad").innerHTML = LOCALIDADES.map(l => `<option>${l}</option>`).join("");
+$("localidad").innerHTML = `<option value="">Elegí tu localidad</option>` + LOCALIDADES.map(l => `<option>${l}</option>`).join("");
 $("coins").innerHTML = Object.keys(PRECIOS).map(k => `<div class="coin"><b>${k}</b><small>$${precios[k]} c/u</small>
   <input type="number" inputmode="numeric" min="0" placeholder="0" data-m="${k}"></div>`).join("");
 const calc = () => {
@@ -172,6 +172,7 @@ $("form").addEventListener("submit", async e => {
   const nombre = $("nombre").value.trim(), telefono = $("telefono").value.trim(), direccion = $("direccion").value.trim();
   const dia = diaElegido;
   if (!nombre || !telefono || !direccion) return error("Completá tu nombre, teléfono y dirección.");
+  if (!$("localidad").value){ $("localidad").focus(); return error("Elegí tu localidad."); }
   const monedas = {}; document.querySelectorAll("[data-m]").forEach(i => monedas[i.dataset.m] = +i.value || 0);
   if (!Object.values(monedas).some(n => n > 0)) return error("Poné cuántas monedas tenés.");
   if (!dia) return error("Elegí qué día puedo pasar.");
