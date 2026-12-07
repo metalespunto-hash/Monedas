@@ -556,7 +556,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-07-g";
+var VERSION="2026-12-07-h";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1423,12 +1423,13 @@ function compraDe(v){
 function registrarCompra(v){ if (!compraMov(v)) agregarMov({tipo: "compra", vendedor_id: String(v.id), ...compraDe(v)}); }
 function quitarCompra(v){ const m = compraMov(v); if (m) quitarMov(m.id); }
 function calcCaja(){
-  let plata = 0, puse = 0, pague = 0, paguePlat = 0, kgC = 0, kgCP = 0, vendi = 0;
+  let plata = 0, puse = 0, saque = 0, pague = 0, paguePlat = 0, kgC = 0, kgCP = 0, vendi = 0;
   const ventas = [];
   movs.forEach(m => {
     const mo = +m.monto || 0; plata += mo;
     if (m.tipo === "compra"){ pague += -mo; paguePlat += -(+m.monto_plat || 0); kgC += +m.kilos || 0; kgCP += +m.kilos_plat || 0; }
     else if (m.tipo === "venta"){ vendi += mo; ventas.push(m); }
+    else if (m.tipo === "retiro") saque += -mo;
     else puse += mo;
   });
   // Costo del kilo comprado: de todo junto, del resto (sin plateadas) y de las plateadas
@@ -1442,7 +1443,7 @@ function calcCaja(){
   });
   // El costo de lo vendido nunca es mayor que lo pagado: si la balanza da más kilos que el peso estimado, eso es ganancia
   costoVendido = Math.min(costoVendido, pague);
-  return {plata, puse, pague, vendi, ganancia: Math.round(vendi - costoVendido), enMonedas: Math.round(pague - costoVendido), stock: Math.max(0, kgCompra - kgVenta),
+  return {plata, puse, saque, pague, vendi, ganancia: Math.round(vendi - costoVendido), enMonedas: Math.round(pague - costoVendido), stock: Math.max(0, kgCompra - kgVenta),
           stockGen: Math.max(0, kgC - kgVendGen), stockPlat: Math.max(0, kgCP - kgVendPlat)};
 }
 const conSigno = n => `${n < 0 ? "−" : ""}${pesos(Math.abs(Math.round(n)))}`;
@@ -1452,7 +1453,7 @@ function pintarCaja(){
   const c = calcCaja();
   $("cjPlata").textContent = conSigno(c.plata);
   $("cjDet").innerHTML = movs.length
-    ? `= Capital ${conSigno(c.puse)} + Ganancia ${conSigno(c.ganancia)}${c.enMonedas ? ` − En monedas sin vender ${pesos(c.enMonedas)}` : ""}<br>Pagaste ${pesos(Math.round(c.pague))} · Vendiste ${pesos(Math.round(c.vendi))}`
+    ? `= Capital ${conSigno(c.puse)} + Ganancia ${conSigno(c.ganancia)}${c.saque ? ` − Sacaste ${pesos(Math.round(c.saque))}` : ""}${c.enMonedas ? ` − En monedas sin vender ${pesos(c.enMonedas)}` : ""}<br>Pagaste ${pesos(Math.round(c.pague))} · Vendiste ${pesos(Math.round(c.vendi))}`
       + (c.puse > 0 ? `<br><b>Sin tocar el capital podés usar ${conSigno(Math.max(0, c.plata - c.puse))}</b>` : "")
     : "Tocá \"Poner / sacar plata\" para cargar con cuánto arrancás.";
   $("cjGan").innerHTML = `<span class="${c.ganancia < 0 ? "pierde" : "gana"}">${conSigno(c.ganancia)}</span>`;
