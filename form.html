@@ -68,8 +68,9 @@
 
   <div class="card"><h2>¿Cuándo paso?</h2>
    <div class="dia" id="diaFijo" style="display:none"></div>
-   <label class="f" id="diaLibre"><span>Día</span><input id="dia" type="date"></label>
-   <div id="franjasBox">
+   <div id="diasBox" style="display:none"><small class="ayuda">Elegí el día:</small><div class="franjas" id="dias"></div></div>
+   <label class="f" id="diaLibre" style="display:none"><span>Día</span><input id="dia" type="date"></label>
+   <div id="franjasBox" style="display:none;margin-top:12px">
     <small class="ayuda">Elegí el horario que te queda mejor:</small>
     <div class="franjas" id="franjas"></div>
    </div>
@@ -108,33 +109,49 @@ const calc = () => {
 };
 document.querySelectorAll("[data-m]").forEach(i => i.addEventListener("input", calc));
 
-// Día: fijo (lo eligió el comprador) o libre
-const hoy = new Date(); hoy.setMinutes(hoy.getMinutes() - hoy.getTimezoneOffset());
-$("dia").min = hoy.toISOString().slice(0, 10);
-if (datos.d){
-  const f = new Date(datos.d + "T00:00:00");
-  $("diaFijo").textContent = "📅 Paso el " + (isNaN(f) ? datos.d : f.toLocaleDateString("es-AR", {weekday: "long", day: "numeric", month: "numeric"}));
-  $("diaFijo").style.display = "block"; $("diaLibre").style.display = "none";
-}
-// Horarios
-let franja = "";
-if (datos.f && datos.f.length){
-  $("franjas").innerHTML = datos.f.map(f => `<button type="button" data-f="${f.replace(/"/g, "&quot;")}">${f.replace(/</g, "&lt;")}</button>`).join("");
+// Día y horarios: cada día de la semana tiene sus horarios (datos.a). Si el día viene fijo (datos.d), se usan los de ese día.
+const fechaTxt = iso => { const f = new Date(iso + "T00:00:00"); return isNaN(f) ? iso : f.toLocaleDateString("es-AR", {weekday: "long", day: "numeric", month: "numeric"}); };
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const iso = f => { const x = new Date(f); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
+let agenda = datos.a;
+if (!agenda && datos.f) { agenda = {}; [0, 1, 2, 3, 4, 5, 6].forEach(d => agenda[d] = datos.f); }   // links viejos: mismos horarios todos los días
+let diaElegido = datos.d || "", franja = "", horarios = [];
+function pintarHorarios(lista){
+  horarios = lista || []; franja = "";
+  $("franjasBox").style.display = horarios.length ? "block" : "none";
+  $("franjas").innerHTML = horarios.map(f => `<button type="button" data-f="${esc(f)}">${esc(f)}</button>`).join("");
   document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => {
     franja = b.dataset.f; document.querySelectorAll("[data-f]").forEach(x => x.classList.toggle("on", x === b));
   }));
-} else $("franjasBox").style.display = "none";
+}
+if (datos.d){
+  $("diaFijo").textContent = "📅 Paso el " + fechaTxt(datos.d); $("diaFijo").style.display = "block";
+  pintarHorarios(datos.f || (agenda && agenda[new Date(datos.d + "T00:00:00").getDay()]) || []);
+} else if (agenda && Object.keys(agenda).length){
+  // Próximos días que trabaja (hasta 3 semanas)
+  const dias = []; const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  for (let i = 0; i < 21 && dias.length < 12; i++){ const f = new Date(hoy); f.setDate(hoy.getDate() + i); if (agenda[f.getDay()]) dias.push(iso(f)); }
+  $("dias").innerHTML = dias.map(d => `<button type="button" data-d="${d}">${esc(fechaTxt(d).replace(/^(\w)/, c => c.toUpperCase()))}</button>`).join("");
+  $("diasBox").style.display = "block";
+  document.querySelectorAll("[data-d]").forEach(b => b.addEventListener("click", () => {
+    diaElegido = b.dataset.d; document.querySelectorAll("[data-d]").forEach(x => x.classList.toggle("on", x === b));
+    pintarHorarios(agenda[new Date(diaElegido + "T00:00:00").getDay()]);
+  }));
+} else {
+  $("diaLibre").style.display = "block"; $("dia").min = iso(new Date());
+  $("dia").addEventListener("change", () => diaElegido = $("dia").value);
+}
 
 const error = t => { $("err").textContent = t; $("err").style.display = "block"; window.scrollTo({top: 0, behavior: "smooth"}); };
 $("form").addEventListener("submit", async e => {
   e.preventDefault(); $("err").style.display = "none";
   const nombre = $("nombre").value.trim(), telefono = $("telefono").value.trim(), direccion = $("direccion").value.trim();
-  const dia = datos.d || $("dia").value;
+  const dia = diaElegido;
   if (!nombre || !telefono || !direccion) return error("Completá tu nombre, teléfono y dirección.");
   const monedas = {}; document.querySelectorAll("[data-m]").forEach(i => monedas[i.dataset.m] = +i.value || 0);
   if (!Object.values(monedas).some(n => n > 0)) return error("Poné cuántas monedas tenés.");
   if (!dia) return error("Elegí qué día puedo pasar.");
-  if (datos.f && datos.f.length && !franja) return error("Elegí un horario.");
+  if (horarios.length && !franja) return error("Elegí un horario.");
   const m = franja.match(/^\s*(\d{1,2})(?:[:.](\d{2}))?/);
   const hora = m ? String(m[1]).padStart(2, "0") + ":" + (m[2] || "00") : "";
   monedas._precios = precios;                                     // lo que se le prometió pagar
