@@ -88,6 +88,8 @@
     <div><span>Te pago</span><b id="total">$0</b></div>
    </div>
    <div class="falta" id="falta"></div>
+   <div class="falta" id="subir" style="background:var(--ok-soft);color:var(--ok-ink)"></div>
+   <div class="falta" id="mejor" style="background:var(--ok-soft);color:var(--ok-ink)">¡Llegaste a los kilos para el mejor precio!</div>
   </div>
 
   <div class="card"><h2>¿Cómo me las mandás?</h2>
@@ -124,31 +126,36 @@ document.body.classList.remove("cargando");
 if (!e){ $("form").innerHTML = `<div class="card"><h2>Este link no está disponible</h2><p>Escribime y te paso uno nuevo.</p></div>`; return; }
 
 $("provincia").innerHTML = `<option value="">Elegí tu provincia</option>` + PROVINCIAS.map(p => `<option>${p}</option>`).join("");
-$("precioKg").textContent = `Te pago ${pesos(e.kg)} el kilo` + (e.p["25 plateada"] ? ` (las plateadas, ${pesos(e.p["25 plateada"])} cada una)` : "") + ". El envío lo pago yo.";
-$("coins").innerHTML = MONEDAS.map(k => `<div class="coin"><b>${k}</b><small>${pesos(e.p[k] || 0)} c/u</small>
+const escalon = e.kg2 > 0 && e.min2 > 0 && e.p2;   // desde min2 kilos se paga kg2 el kilo
+$("precioKg").innerHTML = `Te pago ${pesos(e.kg)} el kilo` + (escalon ? `, y si llegás a ${kg(e.min2)}, <b>${pesos(e.kg2)} el kilo</b>` : "")
+  + (e.p["25 plateada"] ? ` (las plateadas, ${pesos(e.p["25 plateada"])} cada una)` : "") + ". El envío lo pago yo.";
+$("coins").innerHTML = MONEDAS.map(k => `<div class="coin"><b>${k}</b><small data-pu="${k}">${pesos(e.p[k] || 0)} c/u</small>
   <input type="number" inputmode="numeric" min="0" placeholder="0" data-m="${k}"></div>`).join("");
 
 const destino = [e.nombre, e.dir, [e.loc, e.cp && "CP " + e.cp].filter(Boolean).join(" · ")].filter(Boolean).map(esc).join("<br>");
 const comoMandar = `<b>Mandalo con pago en destino a:</b>${destino}
-  <ol><li>Poné las monedas en una caja o bolsa bien cerrada.</li>
+  <ol><li>Poné las monedas en bolsas bien cerradas, adentro de una caja firme y bien encintada (pesan mucho y una caja débil se rompe en el camino).</li>
   <li>Despachalo por Correo Argentino, OCA o Andreani con <b style="display:inline;font-size:inherit">pago en destino</b>: el envío lo pago yo cuando llega.</li>
   <li>Escribime por WhatsApp el número de seguimiento.</li>
   <li>Cuando lo recibo y lo cuento, te transfiero.</li></ol>`;
 $("envio").innerHTML = comoMandar; $("envio2").innerHTML = comoMandar;
 
-let kilos = 0;
+let kilos = 0, precios = e.p;
 const calc = () => {
-  let t = 0, g = 0;
-  document.querySelectorAll("[data-m]").forEach(i => {
-    const n = +i.value || 0, k = i.dataset.m;
-    t += n * (e.p[k] || 0); g += n * ((e.g && e.g[k]) || 0);
-    i.closest(".coin").classList.toggle("has", n > 0);
-  });
+  let g = 0;
+  document.querySelectorAll("[data-m]").forEach(i => { const n = +i.value || 0; g += n * ((e.g && e.g[i.dataset.m]) || 0); i.closest(".coin").classList.toggle("has", n > 0); });
   kilos = g / 1000; $("err").style.display = "none";
+  precios = escalon && kilos >= e.min2 ? e.p2 : e.p;                // con muchos kilos, mejor precio
+  let t = 0; document.querySelectorAll("[data-m]").forEach(i => t += (+i.value || 0) * (precios[i.dataset.m] || 0));
+  document.querySelectorAll("[data-pu]").forEach(x => x.textContent = pesos(precios[x.dataset.pu] || 0) + " c/u");
   $("total").textContent = pesos(t); $("peso").textContent = "≈ " + kg(kilos);
   const falta = e.min > 0 && kilos > 0 && kilos < e.min;
   $("falta").style.display = falta ? "block" : "none";
   if (falta) $("falta").textContent = `El mínimo para mandar por correo es ${kg(e.min)}: te faltan ≈ ${kg(e.min - kilos)}.`;
+  const cerca = escalon && !falta && kilos >= e.min && kilos < e.min2;
+  $("subir").style.display = cerca ? "block" : "none";
+  if (cerca) $("subir").textContent = `Si llegás a ${kg(e.min2)} (te faltan ≈ ${kg(e.min2 - kilos)}), te pago ${pesos(e.kg2)} el kilo.`;
+  $("mejor").style.display = escalon && kilos >= e.min2 ? "block" : "none";
   return t;
 };
 document.querySelectorAll("[data-m]").forEach(i => i.addEventListener("input", calc));
@@ -162,7 +169,7 @@ $("form").addEventListener("submit", async ev => {
   if (!Object.values(monedas).some(n => n > 0)) return error("Poné cuántas monedas tenés.");
   calc();
   if (e.min > 0 && kilos < e.min) return error(`El mínimo para mandar por correo es ${kg(e.min)}. Con lo que pusiste son ≈ ${kg(kilos)}.`);
-  monedas._precios = e.p;                                                      // lo que se le prometió pagar (por unidad)
+  monedas._precios = precios;                                                  // lo que se le prometió pagar (por unidad)
   monedas._link = {franja: "Por correo", enviado: new Date().toISOString()};   // marca: vino del link
   monedas._envio = {provincia, cp, kilos: Math.round(kilos * 100) / 100};      // viene por correo (pago en destino)
   $("enviar").disabled = true; $("enviar").textContent = "Enviando...";

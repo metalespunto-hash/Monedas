@@ -233,6 +233,9 @@
  .chip.done{background:var(--ok-soft);color:var(--ok-ink);border-color:transparent}
  .chip.up{background:#dbeafe;color:#1d4ed8;border-color:transparent}
  .chip.link{background:var(--gold-soft);color:var(--gold-ink);border-color:transparent}
+ .origen{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+ .origen.zona{background:var(--gold-soft);color:var(--gold-ink);border-color:transparent}
+ .origen.correo{background:var(--brand-soft);color:var(--brand-ink);border-color:transparent}
  .meta{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:14px;margin-top:8px}
  .meta .i{width:16px;height:16px}
  .meta a{font-weight:600}
@@ -475,6 +478,11 @@
     <label class="field"><span>Pagás el kilo ($)</span><input id="cfgCoKg" type="text" inputmode="numeric"></label>
     <label class="field"><span>Mínimo (kg)</span><input id="cfgCoMin" type="text" inputmode="decimal"></label>
    </div>
+   <div class="grid2" style="margin-top:10px">
+    <label class="field"><span>Desde (kg)…</span><input id="cfgCoMin2" type="text" inputmode="decimal"></label>
+    <label class="field"><span>…pagás el kilo ($)</span><input id="cfgCoKg2" type="text" inputmode="numeric"></label>
+   </div>
+   <p class="help" style="margin:4px 0 0">Precio más alto para los que mandan más kilos. Dejalo vacío si no lo querés usar.</p>
    <label class="field" style="margin-top:10px"><span>A nombre de (quién recibe)</span><input id="cfgCoNom" placeholder="Nombre y apellido"></label>
    <label class="field" style="margin-top:10px"><span>Dirección donde lo mandan</span><input id="cfgCoDir" placeholder="Calle y número, o sucursal del correo"></label>
    <div class="grid2" style="margin-top:10px">
@@ -623,7 +631,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-07-j";
+var VERSION="2026-12-07-l";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -721,9 +729,9 @@ const FRANJAS = ["9 a 12", "12 a 15", "15 a 18", "18 a 21"];
 const MSG_LINK = "Hola! Completá tus datos y las monedas que tenés en este link, y te paso a buscar:";
 const MSG_CORREO = "Hola! Te compro tus monedas. Completá tus datos en este link y mandámelas por correo: el envío lo pago yo.";
 // Link por correo (otras provincias): se paga por kilo (las plateadas al precio de siempre), envío con pago en destino
-const correoCfg = () => Object.assign({kg: 4000, min: 10, nombre: "", dir: "", loc: "Andino", cp: "2214"}, cfg.correo || {});
+const correoCfg = () => Object.assign({kg: 4000, min: 10, kg2: 4500, min2: 20, nombre: "", dir: "", loc: "Andino", cp: "2214"}, cfg.correo || {});
 const r1 = n => Math.round(n * 10) / 10;
-const precioCorreo = k => (k === "25 plateada" || !pesoDe(k)) ? precio(k) : r1(correoCfg().kg * pesoDe(k) / 1000);
+const precioCorreo = (k, kgPrecio) => (k === "25 plateada" || !pesoDe(k)) ? precio(k) : r1((kgPrecio || correoCfg().kg) * pesoDe(k) / 1000);
 const esCorreo = v => !!(v && v.monedas && v.monedas._envio);
 let cfg = Object.assign({origen:"dir", dir:"Urquiza 354", loc:"Andino", coord:null, radio:50, logo:null, mensaje:MENSAJE}, LS.get("config", {}));
 if (!cfg.coord && cfg.dir==="Urquiza 354" && cfg.loc==="Andino") cfg.coord = LS.get("casa", null);
@@ -1408,7 +1416,7 @@ function dibujarLista(){
     const chips = [
       v.retirado ? `<span class="chip done">Retirado</span>` : "",
       esTmp(v.id) ? `<span class="chip up">Sin subir</span>` : "",
-      v.monedas && v.monedas._link ? `<span class="chip link">${esNuevoLink(v) && !v.retirado ? "Nuevo · " : ""}${esCorreo(v) ? "por correo" : "del link"}</span>` : "",
+      v.monedas && v.monedas._link && esNuevoLink(v) && !v.retirado ? `<span class="chip link">Nuevo</span>` : "",
       !v.coord && !esTmp(v.id) && !esCorreo(v) ? `<span class="chip warn">Sin ubicación</span>` : "",
       esCorreo(v) && v.retirado && v.monedas._envio.costo ? `<span class="chip">Envío ${pesos(v.monedas._envio.costo)}</span>` : ""
     ].join("");
@@ -1419,7 +1427,7 @@ function dibujarLista(){
     return `<div class="card vend ${v.retirado?"done":""} ${ab?"abierto":""}">
      <div class="vh">
       ${v.orden<999 && !v.retirado ? `<span class="num">${v.orden}</span>` : ""}
-      <div class="vname" onclick="editar('${id}')"><b>${esc(v.nombre)} ${esc(v.apellido)}</b></div>
+      <div class="vname" onclick="editar('${id}')"><b>${esc(v.nombre)} ${esc(v.apellido)}</b>${origenDe(v)}</div>
       <div class="vtot">${pesos(t)}</div>
       <button class="lapiz" onclick="editar('${id}')" aria-label="Editar">${ico("edit")}Editar</button>
      </div>
@@ -1773,7 +1781,7 @@ window.lkPara = t => {
   $("lkZonaBox").style.display = t === "zona" ? "block" : "none";
   $("lkCorreoBox").style.display = t === "correo" ? "block" : "none";
   const c = correoCfg();
-  $("lkCorreoBox").innerHTML = `Para gente de otras provincias. Pagás <b>${pesos(c.kg)} el kilo</b> (plateadas a ${pesos(precio("25 plateada"))} c/u), mínimo <b>${String(c.min).replace(".", ",")} kg</b>. Lo mandan con pago en destino a: <b>${esc([c.nombre, c.dir, c.loc, c.cp && "CP " + c.cp].filter(Boolean).join(", ") || "falta la dirección (Configuración → Link para vendedores)")}</b>.`;
+  $("lkCorreoBox").innerHTML = `Para gente de otras provincias. Pagás <b>${pesos(c.kg)} el kilo</b> (plateadas a ${pesos(precio("25 plateada"))} c/u), mínimo <b>${String(c.min).replace(".", ",")} kg</b>${c.kg2 > 0 && c.min2 > 0 ? `; desde ${String(c.min2).replace(".", ",")} kg, <b>${pesos(c.kg2)} el kilo</b>` : ""}. Lo mandan con pago en destino a: <b>${esc([c.nombre, c.dir, c.loc, c.cp && "CP " + c.cp].filter(Boolean).join(", ") || "falta la dirección (Configuración → Link para vendedores)")}</b>.`;
 };
 window.lkModo = t => {
   lkTipo = t;
@@ -1789,6 +1797,7 @@ async function publicarLink(){
     const c = correoCfg();
     const e = {kg: c.kg, min: c.min, nombre: c.nombre, dir: c.dir, loc: c.loc, cp: c.cp,
                p: Object.fromEntries(Object.keys(PRECIOS).map(k => [k, precioCorreo(k)])), g: Object.fromEntries(Object.keys(PRECIOS).map(k => [k, pesoDe(k) || 0]))};
+    if (c.kg2 > 0 && c.min2 > 0){ e.kg2 = c.kg2; e.min2 = c.min2; e.p2 = Object.fromEntries(Object.keys(PRECIOS).map(k => [k, precioCorreo(k, c.kg2)])); }   // escalón: más kilos, mejor precio
     const r = await sb.rpc("guardar_link", {datos: {a: agenda(), p: Object.fromEntries(Object.keys(PRECIOS).map(k => [k, precio(k)])), e}});
     linkCorto = !r.error;
   }catch(e){}
@@ -1859,6 +1868,9 @@ async function avisarLinks(){
   }
   ubicandoLink = false; hecho();
 }
+// De dónde vino cada vendedor: cargado a mano, link de la zona o link por correo (con su provincia)
+const origenDe = v => esCorreo(v) ? `<span class="origen correo">Correo · ${esc(v.monedas._envio.provincia || v.localidad || "otra provincia")}</span>`
+  : (v.monedas && v.monedas._link) ? `<span class="origen zona">Link zona</span>` : `<span class="origen">A mano</span>`;
 const esNuevoLink = v => { const e = v.monedas && v.monedas._link && Date.parse(v.monedas._link.enviado); return e && Date.now() - e < 48 * 3600 * 1000; };
 
 // ---------- Seguridad (clave) ----------
@@ -1970,7 +1982,8 @@ window.abrirConfig = () => {
   pintarAgenda(agenda());
   $("cfgClave").value = cfg.clave || ""; pintarClave();
   $("cfgMsgLink").value = cfg.msgLink || MSG_LINK;
-  { const c = correoCfg(); $("cfgCoKg").value = c.kg; $("cfgCoMin").value = String(c.min).replace(".", ","); $("cfgCoNom").value = c.nombre;
+  { const c = correoCfg(); $("cfgCoKg").value = c.kg; $("cfgCoMin").value = String(c.min).replace(".", ",");
+    $("cfgCoKg2").value = c.kg2 || ""; $("cfgCoMin2").value = c.min2 ? String(c.min2).replace(".", ",") : ""; $("cfgCoNom").value = c.nombre;
     $("cfgCoDir").value = c.dir; $("cfgCoLoc").value = c.loc; $("cfgCoCp").value = c.cp; $("cfgMsgCorreo").value = cfg.msgCorreo || MSG_CORREO; }
   cfgMenu();
   abrirDlg($("cfg"));
@@ -2053,7 +2066,7 @@ window.guardarConfig = async () => {
   cfgTemp.clave = $("cfgClave").value.trim();
   const cambioClave = (cfgTemp.clave || "") !== (CLAVE || "");
   cfgTemp.msgLink = $("cfgMsgLink").value.trim() || MSG_LINK;
-  cfgTemp.correo = {kg: num($("cfgCoKg").value) || 4000, min: kgNum($("cfgCoMin").value) || 0, nombre: $("cfgCoNom").value.trim(),
+  cfgTemp.correo = {kg: num($("cfgCoKg").value) || 4000, min: kgNum($("cfgCoMin").value) || 0, kg2: num($("cfgCoKg2").value) || 0, min2: kgNum($("cfgCoMin2").value) || 0, nombre: $("cfgCoNom").value.trim(),
     dir: $("cfgCoDir").value.trim(), loc: $("cfgCoLoc").value.trim(), cp: $("cfgCoCp").value.trim()};
   cfgTemp.msgCorreo = $("cfgMsgCorreo").value.trim() || MSG_CORREO;
   let aviso = "";
