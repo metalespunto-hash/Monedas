@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
  :root{
+  --c-compra:#d97706;--c-venta:#0d9488;
   --bg:#eef2f5;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--soft:#f6f8fa;
   --brand:#0f766e;--brand-d:#115e59;--brand-soft:#ccfbf1;--brand-ink:#0f766e;
   --gold:#f59e0b;--gold-soft:#fef3c7;--gold-ink:#92400e;
@@ -187,6 +188,30 @@
  .cajatop small{display:block;color:var(--ok-ink);font-weight:650}
  .cajatop b{font-size:28px;color:var(--ok-ink);letter-spacing:-.02em}
  #cjDet{color:var(--muted) !important;font-weight:500 !important;margin-top:2px}
+ .desg{display:grid;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(21,128,61,.18)}
+ .desg div{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink)}
+ .desg div span:last-child{font-weight:700;white-space:nowrap}
+ .desg .tot{margin-top:4px;padding-top:6px;border-top:1px solid rgba(21,128,61,.18);color:var(--ok-ink);font-size:15px}
+ .desg .tot span{font-weight:750}
+ button.stat{font:inherit;color:inherit;text-align:left;border:1.5px solid var(--line);cursor:pointer;position:relative}
+ button.stat .ver{display:flex;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--brand-ink);margin-top:2px}
+ button.stat .ver svg{width:14px;height:14px}
+ .semleg{display:flex;gap:14px;font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px}
+ .semleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+ .sem{display:flex;align-items:flex-end;gap:4px;height:150px;border-bottom:1px solid var(--line)}
+ .sem button{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;border:0;background:none;padding:0 1px;cursor:pointer;border-radius:8px 8px 0 0}
+ .sem button.on{background:var(--soft)}
+ .sem .bc,.sem .bv{width:42%;max-width:22px;border-radius:4px 4px 0 0;min-height:0}
+ .sem .bc{background:var(--c-compra)} .sem .bv{background:var(--c-venta)}
+ .semx{display:flex;gap:4px;margin-top:4px}
+ .semx span{flex:1;min-width:0;text-align:center;font-size:11px;color:var(--muted);font-weight:600}
+ .semdet{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;display:grid;gap:3px}
+ .semdet div{display:flex;justify-content:space-between;gap:10px}
+ .semdet b{font-size:15px}
+ .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+ .venta{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+ .venta .fila{display:flex;justify-content:space-between;gap:10px;font-size:14px;grid-column:1}
+ .venta .acc{grid-column:2;grid-row:1 / span 4;display:flex}
  .movs{display:grid;gap:8px;padding:12px 0}
  .mov{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
  .mov b{display:block;font-size:15px} .mov small{color:var(--muted)}
@@ -337,10 +362,18 @@
  <p class="help aviso" id="cajaAviso" style="display:none;margin:0 0 10px"></p>
  <div class="cajatop"><small>Plata que tenés</small><b id="cjPlata">$0</b><small id="cjDet"></small></div>
  <div class="stats" style="margin:12px 0">
-  <div class="stat"><small>Ganancia de lo vendido</small><b id="cjGan">$0</b></div>
+  <button class="stat" onclick="abrirGanancias()"><small>Ganancia de lo vendido</small><b id="cjGan">$0</b><span class="ver">Ver ventas<i data-i="chevr"></i></span></button>
   <div class="stat"><small>Kilos sin vender</small><b id="cjStock">0 kg</b></div>
  </div>
  <div class="grid2"><button class="btn" onclick="abrirVenta()">Registrar venta</button><button class="btn ghost" onclick="abrirPlata()">Poner / sacar plata</button></div>
+</div>
+<div class="card" id="semCard" style="display:none">
+ <h2><i data-i="calendar"></i>Semana a semana</h2>
+ <div class="semleg"><span><i style="background:var(--c-compra)"></i>Compras</span><span><i style="background:var(--c-venta)"></i>Ventas</span></div>
+ <div class="sem" id="semBarras"></div>
+ <div class="semx" id="semFechas"></div>
+ <div class="semdet" id="semDet"></div>
+ <p class="help" style="margin:8px 0 0">Tocá una barra para ver esa semana.</p>
 </div>
 <div class="sect"><h2>Movimientos</h2></div>
 <div id="movsLista" class="movs"></div>
@@ -381,6 +414,7 @@
    <button onclick="cfgVer('wsp')"><i data-i="wsp"></i><span><b>WhatsApp</b><small>Mensaje predeterminado y cómo se abre</small></span><i data-i="chevr"></i></button>
    <button onclick="cfgVer('auto')"><i data-i="crosshair"></i><span><b>Modo automático</b><small>Distancia para marcar retirado solo</small></span><i data-i="chevr"></i></button>
    <button onclick="cfgVer('logo')"><i data-i="image"></i><span><b>Logo</b><small>Ícono del acceso directo</small></span><i data-i="chevr"></i></button>
+   <button onclick="cfgVer('avisos')"><i data-i="bell"></i><span><b>Avisos</b><small>Numerito en el logo cuando alguien se anota con el link</small></span><i data-i="chevr"></i></button>
    <button onclick="cfgVer('seguridad')"><i data-i="lock"></i><span><b>Seguridad</b><small>Clave para que solo vos veas tus datos</small></span><i data-i="chevr"></i></button>
    <button onclick="cfgVer('internet')"><i data-i="wifi"></i><span><b>Sin internet y versión</b><small>Cambios por subir y versión de la app</small></span><i data-i="chevr"></i></button>
   </nav>
@@ -447,6 +481,13 @@
      <option value="app">App directa: puede abrir WhatsApp Business</option>
     </select></label>
    <p class="help" style="margin:6px 0 0">Si tenés WhatsApp y WhatsApp Business: con el enlace, el iPhone abre el WhatsApp común (y desde ahí podés pasar a Business).</p>
+  </section>
+  <section data-sec="avisos">
+   <h3>Avisos</h3>
+   <p class="help">Cuando alguien se anota con el link te llega un aviso y el logo de la app muestra un numerito, aunque tengas la app cerrada. Se activa en cada aparato (iPhone y iPad).</p>
+   <div class="ok-line" id="avEstado" style="margin:8px 0 10px"></div>
+   <button class="btn sm" id="avBtn" onclick="activarAvisos()"><i data-i="bell"></i>Activar avisos</button>
+   <button class="btn ghost sm" id="avPrueba" style="margin-top:8px;display:none" onclick="probarAviso()"><i data-i="bell"></i>Probar el numerito</button>
   </section>
   <section data-sec="seguridad">
    <h3>Seguridad</h3>
@@ -523,6 +564,12 @@
  <div class="df"><button class="btn ghost" onclick="$('movDlg').close()">Cancelar</button><button class="btn" onclick="guardarMovEdit()"><i data-i="check"></i>Guardar</button></div>
 </dialog>
 
+<!-- CAJA: HISTORIAL DE VENTAS CON SU GANANCIA -->
+<dialog id="ganDlg" class="sheet">
+ <div class="dh"><h2>Ventas y ganancia</h2><button class="btn ghost icon" onclick="$('ganDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
+ <div class="db"><div id="ganLista" class="movs"></div></div>
+</dialog>
+
 <!-- CAJA: PONER / SACAR PLATA -->
 <dialog id="plataDlg" class="sheet">
  <div class="dh"><h2>Poner o sacar plata</h2><button class="btn ghost icon" onclick="$('plataDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
@@ -556,7 +603,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-07-h";
+var VERSION="2026-12-07-i";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -686,6 +733,7 @@ const ICONOS = {
   list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   chev:'<path d="m6 9 6 6 6-6"/>',
   chevr:'<path d="m9 6 6 6-6 6"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
   lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   back:'<path d="m15 6-6 6 6 6"/>',
   scale:'<path d="M12 3v18M5 21h14M6 7h12M6 7l-3 7a3 3 0 0 0 6 0L6 7zM18 7l-3 7a3 3 0 0 0 6 0l-3-7z"/>',
@@ -1396,7 +1444,7 @@ function render(){ dibujarLista(); dibujarProxima(); dibujarMapa(); pintarRed();
 
 // ---------- Ventanas: mientras están abiertas, la pantalla de atrás no se mueve ----------
 function abrirDlg(d){ document.body.classList.add("modal"); d.showModal(); d.querySelector(".db").scrollTop = 0; }
-document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => document.body.classList.remove("modal")));
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => { if (!document.querySelector("dialog[open]")) document.body.classList.remove("modal"); }));
 
 // ---------- Caja: lo que entra y lo que sale ----------
 // Movimientos: capital (pongo plata), retiro (saco plata), ajuste, compra (al marcar Retirado) y venta (kilos vendidos).
@@ -1436,14 +1484,17 @@ function calcCaja(){
   const kgCompra = kgC + kgCP;
   const costoTodo = kgCompra ? pague / kgCompra : 0, costoGen = kgC ? (pague - paguePlat) / kgC : costoTodo, costoPlat = kgCP ? paguePlat / kgCP : costoTodo;
   let costoVendido = 0, kgVenta = 0, kgVendGen = 0, kgVendPlat = 0;
+  const costos = {};   // costo de cada venta (para el historial)
   ventas.forEach(m => {
-    const k = +m.kilos || 0, kp = +m.kilos_plat || 0; kgVenta += k + kp;
-    if (kp > 0){ costoVendido += k * costoGen + kp * costoPlat; kgVendGen += k; kgVendPlat += kp; }   // plateadas aparte
-    else { costoVendido += k * costoTodo; const part = kgCompra ? kgCP / kgCompra : 0; kgVendPlat += k * part; kgVendGen += k * (1 - part); }   // mezcladas
+    const k = +m.kilos || 0, kp = +m.kilos_plat || 0; kgVenta += k + kp; let c;
+    if (kp > 0){ c = k * costoGen + kp * costoPlat; kgVendGen += k; kgVendPlat += kp; }   // plateadas aparte
+    else { c = k * costoTodo; const part = kgCompra ? kgCP / kgCompra : 0; kgVendPlat += k * part; kgVendGen += k * (1 - part); }   // mezcladas
+    costos[m.id] = c; costoVendido += c;
   });
   // El costo de lo vendido nunca es mayor que lo pagado: si la balanza da más kilos que el peso estimado, eso es ganancia
+  if (costoVendido > pague && costoVendido > 0){ const f = pague / costoVendido; Object.keys(costos).forEach(id => costos[id] *= f); }
   costoVendido = Math.min(costoVendido, pague);
-  return {plata, puse, saque, pague, vendi, ganancia: Math.round(vendi - costoVendido), enMonedas: Math.round(pague - costoVendido), stock: Math.max(0, kgCompra - kgVenta),
+  return {costos, plata, puse, saque, pague, vendi, ganancia: Math.round(vendi - costoVendido), enMonedas: Math.round(pague - costoVendido), stock: Math.max(0, kgCompra - kgVenta),
           stockGen: Math.max(0, kgC - kgVendGen), stockPlat: Math.max(0, kgCP - kgVendPlat)};
 }
 const conSigno = n => `${n < 0 ? "−" : ""}${pesos(Math.abs(Math.round(n)))}`;
@@ -1452,10 +1503,15 @@ function pintarCaja(){
   pintarMovs();
   const c = calcCaja();
   $("cjPlata").textContent = conSigno(c.plata);
+  const fila = (t, v, cl) => `<div${cl ? ` class="${cl}"` : ""}><span>${t}</span><span>${v}</span></div>`;
   $("cjDet").innerHTML = movs.length
-    ? `= Capital ${conSigno(c.puse)} + Ganancia ${conSigno(c.ganancia)}${c.saque ? ` − Sacaste ${pesos(Math.round(c.saque))}` : ""}${c.enMonedas ? ` − En monedas sin vender ${pesos(c.enMonedas)}` : ""}<br>Pagaste ${pesos(Math.round(c.pague))} · Vendiste ${pesos(Math.round(c.vendi))}`
-      + (c.puse > 0 ? `<br><b>Sin tocar el capital podés usar ${conSigno(Math.max(0, c.plata - c.puse))}</b>` : "")
+    ? `<div class="desg">${fila("Capital que pusiste", conSigno(c.puse))}${fila("Ganancia", c.ganancia < 0 ? "− " + pesos(-c.ganancia) : "+ " + pesos(c.ganancia))}`
+      + (c.saque ? fila("Sacaste", "− " + pesos(Math.round(c.saque))) : "")
+      + (c.enMonedas ? fila("En monedas sin vender", "− " + pesos(c.enMonedas)) : "")
+      + (c.puse > 0 ? fila("Sin tocar el capital podés usar", conSigno(Math.max(0, c.plata - c.puse)), "tot") : "") + `</div>`
     : "Tocá \"Poner / sacar plata\" para cargar con cuánto arrancás.";
+  pintarSemanas();
+  if ($("ganDlg").open) pintarGanancias();
   $("cjGan").innerHTML = `<span class="${c.ganancia < 0 ? "pierde" : "gana"}">${conSigno(c.ganancia)}</span>`;
   $("cjStock").textContent = kg(c.stock);
   const av = $("cajaAviso");
@@ -1539,6 +1595,99 @@ function pintarMovs(){
   }).join("") + `<p class="help" style="margin:4px 0 0">Las compras se anotan solas al marcar Retirado. Si te equivocaste, editalas o borralas acá.</p>`
     : `<div class="card vacia">Todavía no hay movimientos.</div>`;
 }
+// Historial de ventas con lo que costó y lo que ganaste en cada una (se pueden editar)
+const fechaCorta = d => isNaN(d) ? "" : d.toLocaleDateString("es-AR", {day: "numeric", month: "numeric"});
+function pintarGanancias(){
+  const c = calcCaja();
+  const ventas = movs.filter(m => m.tipo === "venta").sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
+  const f = (t, v, cl) => `<div class="fila"><span>${t}</span><span${cl ? ` class="${cl}"` : ""}>${v}</span></div>`;
+  $("ganLista").innerHTML = ventas.length ? `<div class="semdet" style="margin:0 0 4px"><div><span>Ganancia de todo lo vendido</span><b class="${c.ganancia < 0 ? "pierde" : "gana"}">${conSigno(c.ganancia)}</b></div></div>` + ventas.map(m => {
+    const costo = c.costos[m.id] || 0, gan = Math.round((+m.monto || 0) - costo), kgs = (+m.kilos || 0) + (+m.kilos_plat || 0);
+    return `<div class="venta"><div class="fila"><b>${fechaCorta(new Date(m.creado))}${kgs ? " · " + kg(kgs) : ""}</b></div>
+      <span class="acc"><button class="btn ghost icon sm" onclick="editarMov('${esc(m.id)}')" aria-label="Editar">${ico("edit")}</button></span>
+      ${f("Vendiste", pesos(Math.round(+m.monto || 0)))}${f("Te costó", pesos(Math.round(costo)))}${f("Ganancia", conSigno(gan), gan < 0 ? "pierde" : "gana")}</div>`;
+  }).join("") + `<p class="help" style="margin:4px 0 0">Lo que te costó sale del precio promedio del kilo que compraste.</p>`
+    : `<div class="card vacia">Todavía no registraste ventas.</div>`;
+}
+window.abrirGanancias = () => { pintarGanancias(); abrirDlg($("ganDlg")); };
+
+// Semana a semana: compras y ventas de las últimas 8 semanas (de lunes a domingo)
+let semSel = null;
+const lunesDe = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+function pintarSemanas(){
+  if (!$("semCard")) return;
+  const hay = movs.some(m => m.tipo === "compra" || m.tipo === "venta");
+  $("semCard").style.display = hay ? "block" : "none"; if (!hay) return;
+  const c = calcCaja(), hoy = lunesDe(new Date()), sem = [];
+  for (let i = 7; i >= 0; i--){ const d = new Date(hoy); d.setDate(d.getDate() - 7 * i); sem.push({ini: d, compras: 0, ventas: 0, kgC: 0, kgV: 0, gan: 0}); }
+  movs.forEach(m => {
+    const d = new Date(m.creado); if (isNaN(d)) return;
+    const s = sem.find(x => x.ini.getTime() === lunesDe(d).getTime()); if (!s) return;
+    const kgs = (+m.kilos || 0) + (+m.kilos_plat || 0);
+    if (m.tipo === "compra"){ s.compras += -(+m.monto || 0); s.kgC += kgs; }
+    if (m.tipo === "venta"){ s.ventas += +m.monto || 0; s.kgV += kgs; s.gan += (+m.monto || 0) - (c.costos[m.id] || 0); }
+  });
+  const max = Math.max(1, ...sem.map(s => Math.max(s.compras, s.ventas)));
+  if (semSel === null || semSel >= sem.length) semSel = sem.length - 1;
+  const alto = v => v > 0 ? `max(3px,${(v / max * 100).toFixed(1)}%)` : "0";
+  $("semBarras").innerHTML = sem.map((s, i) => `<button class="${i === semSel ? "on" : ""}" onclick="verSemana(${i})" aria-label="Semana del ${fechaCorta(s.ini)}"><span class="bc" style="height:${alto(s.compras)}"></span><span class="bv" style="height:${alto(s.ventas)}"></span></button>`).join("");
+  $("semFechas").innerHTML = sem.map((s, i) => `<span${i === semSel ? ' style="color:var(--ink)"' : ""}>${fechaCorta(s.ini)}</span>`).join("");
+  const s = sem[semSel], fin = new Date(s.ini); fin.setDate(fin.getDate() + 6);
+  $("semDet").innerHTML = `<div><b>${semSel === sem.length - 1 ? "Esta semana" : `Semana del ${fechaCorta(s.ini)} al ${fechaCorta(fin)}`}</b></div>
+    <div><span><i class="sw" style="background:var(--c-compra)"></i>Compraste${s.kgC ? " ≈ " + kg(s.kgC) : ""}</span><b>${pesos(Math.round(s.compras))}</b></div>
+    <div><span><i class="sw" style="background:var(--c-venta)"></i>Vendiste${s.kgV ? " " + kg(s.kgV) : ""}</span><b>${pesos(Math.round(s.ventas))}</b></div>
+    <div><span>Ganancia de lo vendido</span><b class="${s.gan < 0 ? "pierde" : "gana"}">${conSigno(s.gan)}</b></div>`;
+}
+window.verSemana = i => { semSel = i; pintarSemanas(); };
+// ---------- Avisos: numerito en el logo cuando alguien se anota con el link ----------
+// La app se anota (push) y guarda el aparato en push_subs; la función "avisar" de Supabase manda el aviso (supabase/avisos.sql).
+const FN_AVISAR = "https://zwzptyzkugdtldfkzmmf.supabase.co/functions/v1/avisar";
+const avisosPosibles = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const b64aBytes = t => { const b = atob((t + "===".slice((t.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function estadoAvisos(){
+  const e = $("avEstado"); if (!e) return;
+  let txt = "", activo = false;
+  if (!avisosPosibles()) txt = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone
+    ? "Abrí la app desde el ícono de la pantalla de inicio para poder activar los avisos."
+    : "Este aparato no permite avisos. En iPhone o iPad hace falta iOS 16.4 o más nuevo y abrir la app desde el ícono.";
+  else if (Notification.permission === "denied") txt = "Los avisos están bloqueados. Activalos en Ajustes del iPhone → Notificaciones → Monedas.";
+  else {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    activo = !!sub && Notification.permission === "granted";
+    txt = activo ? "✓ Avisos activados en este aparato." : "Avisos apagados en este aparato.";
+  }
+  e.textContent = txt;
+  $("avBtn").style.display = avisosPosibles() && !activo && Notification.permission !== "denied" ? "" : "none";
+  $("avPrueba").style.display = activo ? "" : "none";
+}
+window.activarAvisos = async () => {
+  try{
+    if (await Notification.requestPermission() !== "granted") return estadoAvisos();
+    const r = await fetch(FN_AVISAR);
+    if (!r.ok) throw new Error("falta la función");
+    const { publicKey } = await r.json();
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64aBytes(publicKey)});
+    const j = sub.toJSON(), g = await sb.from("push_subs").upsert({endpoint: j.endpoint, sub: j});
+    if (g.error) throw new Error(g.error.message);
+    toast("Avisos activados"); estadoAvisos();
+  }catch(e){
+    toast("No se pudo: falta preparar Supabase (avisos.sql y la función avisar)", "err"); estadoAvisos();
+  }
+};
+window.probarAviso = async () => {
+  try{ if (navigator.setAppBadge) await navigator.setAppBadge(1); }catch(e){}
+  toast("Salí de la app y fijate el logo: tiene que tener un 1. Al volver a entrar se borra.");
+};
+// Al abrir la app se borra el numerito
+async function borrarNumerito(){
+  try{ if (navigator.clearAppBadge) await navigator.clearAppBadge(); }catch(e){}
+  try{ const c = await caches.open("monedas-avisos"); await c.put("n", new Response("0")); }catch(e){}
+}
+borrarNumerito();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) borrarNumerito(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.ir) tab(e.data.ir); });
+
 window.borrarMov = id => { if (!confirm("¿Borrar este movimiento?")) return; quitarMov(id); hecho(); };
 // Editar un movimiento: monto, kilos y nota
 let movEdit = null;
@@ -1745,6 +1894,7 @@ window.cfgVer = sec => {
   $("cfgMenu").style.display = "none"; $("cfgVolver").style.display = "grid";
   $("cfgTitulo").textContent = document.querySelector(`#cfg [data-sec="${sec}"] h3`).textContent;
   document.querySelector("#cfg .db").scrollTop = 0;
+  if (sec === "avisos") estadoAvisos();
 };
 window.cfgMenu = () => {
   document.querySelectorAll("#cfg [data-sec]").forEach(x => x.classList.remove("on"));
