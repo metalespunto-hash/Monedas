@@ -207,6 +207,7 @@
  .chip.warn{background:var(--danger-soft);color:var(--danger);border-color:transparent}
  .chip.done{background:var(--ok-soft);color:var(--ok-ink);border-color:transparent}
  .chip.up{background:#dbeafe;color:#1d4ed8;border-color:transparent}
+ .chip.link{background:var(--gold-soft);color:var(--gold-ink);border-color:transparent}
  .meta{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:14px;margin-top:8px}
  .meta .i{width:16px;height:16px}
  .meta a{font-weight:600}
@@ -233,6 +234,17 @@
  .db{padding:6px 18px 10px}
  .db section{padding:14px 0;border-bottom:1px solid var(--line)}
  .db section:last-child{border:0}
+ /* Configuración: primero el menú; al tocar una opción se ve solo esa parte */
+ #cfg .db section{display:none;border:0}
+ #cfg .db section.on{display:block}
+ #cfg .db section.on > h3{display:none}
+ .cfgmenu{display:grid;gap:8px;padding:12px 0}
+ .cfgmenu button{font:inherit;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;
+  padding:14px;border:1.5px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink);cursor:pointer}
+ .cfgmenu button:active{background:var(--brand-soft)}
+ .cfgmenu b{display:block;font-size:16px} .cfgmenu small{color:var(--muted);font-size:13px}
+ .cfgmenu .i:first-child{color:var(--brand-ink)} .cfgmenu .i:last-child{color:var(--muted)}
+ .dh h2{flex:1;margin-left:6px !important}
  .db h3{margin:0 0 4px;font-size:16px}
  .db p.help{margin:0 0 12px;font-size:14px;color:var(--muted)}
  .df{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
@@ -286,6 +298,7 @@
 
 <!-- PESTAÑA CARGAR -->
 <section class="tab" id="tab-cargar">
+<button class="btn ghost" style="margin-bottom:12px" onclick="abrirLink()"><i data-i="upload"></i>Compartir link para vendedores</button>
 <div class="card">
  <h2><i data-i="userplus"></i><span id="tituloForm">Nuevo vendedor</span></h2>
  <div class="grid2">
@@ -353,9 +366,18 @@
 
 <!-- CONFIGURACIÓN -->
 <dialog id="cfg" class="full">
- <div class="dh"><h2>Configuración</h2><button class="btn ghost icon" onclick="$('cfg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
+ <div class="dh"><button class="btn ghost icon" id="cfgVolver" onclick="cfgMenu()" aria-label="Volver" style="display:none"><i data-i="back"></i></button><h2 id="cfgTitulo">Configuración</h2><button class="btn ghost icon" onclick="$('cfg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
  <div class="db">
-  <section>
+  <nav class="cfgmenu" id="cfgMenu">
+   <button onclick="cfgVer('salida')"><i data-i="home"></i><span><b>Lugar de salida</b><small>Desde dónde arranca la ruta</small></span><i data-i="chevr"></i></button>
+   <button onclick="cfgVer('monedas')"><i data-i="scale"></i><span><b>Monedas</b><small>Lo que pagás, pesos y precio de venta del kilo</small></span><i data-i="chevr"></i></button>
+   <button onclick="cfgVer('link')"><i data-i="upload"></i><span><b>Link para vendedores</b><small>Horarios que pueden elegir y mensaje</small></span><i data-i="chevr"></i></button>
+   <button onclick="cfgVer('wsp')"><i data-i="wsp"></i><span><b>WhatsApp</b><small>Mensaje predeterminado y cómo se abre</small></span><i data-i="chevr"></i></button>
+   <button onclick="cfgVer('auto')"><i data-i="crosshair"></i><span><b>Modo automático</b><small>Distancia para marcar retirado solo</small></span><i data-i="chevr"></i></button>
+   <button onclick="cfgVer('logo')"><i data-i="image"></i><span><b>Logo</b><small>Ícono del acceso directo</small></span><i data-i="chevr"></i></button>
+   <button onclick="cfgVer('internet')"><i data-i="wifi"></i><span><b>Sin internet y versión</b><small>Cambios por subir y versión de la app</small></span><i data-i="chevr"></i></button>
+  </nav>
+  <section data-sec="salida">
    <h3>Lugar de salida</h3>
    <p class="help">Desde acá se arma la ruta: primero va al vendedor más cercano, después al más cercano de ese, y así.</p>
    <label class="opt"><input type="radio" name="origen" value="dir"><span><b>Desde una dirección fija</b><small>Siempre sale del lugar que pongas abajo.</small></span></label>
@@ -367,8 +389,8 @@
    </div>
    <div class="ok-line" id="cfgUbic"></div>
   </section>
-  <section>
-   <h3>Peso de las monedas</h3>
+  <section data-sec="monedas">
+   <h3>Monedas: precios, pesos y venta</h3>
    <p class="help">Lo que pagás por cada moneda, cuánto pesa y cuánto te pagan el kilo cuando las vendés. Si cambiás lo que pagás, los vendedores ya retirados conservan el precio con que les pagaste.</p>
    <label class="field" style="margin-bottom:10px"><span>Te pagan el kilo ($)</span><input type="text" inputmode="numeric" id="cfgVentaKg" placeholder="Ej: 8.300"></label>
    <label class="field" style="margin-bottom:12px"><span>Te pagan el kilo de plateadas ($)</span><input type="text" inputmode="numeric" id="cfgVentaKgPlat" placeholder="Si es distinto, ej: 2.000"></label>
@@ -384,12 +406,12 @@
     <button class="btn sm" style="margin-top:10px" onclick="calcularDesdeKilo()">Calcular precios por unidad</button>
    </div>
   </section>
-  <section>
+  <section data-sec="auto">
    <h3>Modo automático</h3>
    <p class="help">A cuántos metros del vendedor se marca como retirado solo.</p>
    <label class="field"><span>Distancia (metros)</span><input id="cfgRadio" type="number" inputmode="numeric" min="10" max="500"></label>
   </section>
-  <section>
+  <section data-sec="logo">
    <h3>Logo del acceso directo</h3>
    <p class="help">Es el ícono que aparece en la pantalla del celular. Después de cambiarlo, borrá el acceso directo viejo y volvé a crearlo (Safari: Compartir → Agregar a inicio).</p>
    <div class="logo-row">
@@ -400,7 +422,14 @@
     </div>
    </div>
   </section>
-  <section>
+  <section data-sec="link">
+   <h3>Link para vendedores</h3>
+   <p class="help">Los horarios que pueden elegir las personas en el formulario. Uno por renglón (por ejemplo "9 a 12" o "por la tarde").</p>
+   <textarea id="cfgFranjas" rows="5"></textarea>
+   <label class="field" style="margin-top:12px"><span>Mensaje que va con el link</span><textarea id="cfgMsgLink" rows="3"></textarea></label>
+   <p class="help" style="margin:10px 0 0">El link se comparte desde la pestaña Cargar, con el botón "Compartir link para vendedores".</p>
+  </section>
+  <section data-sec="wsp">
    <h3>Mensaje de WhatsApp</h3>
    <p class="help">Es el mensaje que se manda al tocar WhatsApp. Donde pongas {nombre} aparece el nombre del vendedor.</p>
    <textarea id="cfgMsg" rows="3"></textarea>
@@ -412,8 +441,8 @@
     </select></label>
    <p class="help" style="margin:6px 0 0">Si tenés WhatsApp y WhatsApp Business: con el enlace, el iPhone abre el WhatsApp común (y desde ahí podés pasar a Business).</p>
   </section>
-  <section>
-   <h3>Sin internet</h3>
+  <section data-sec="internet">
+   <h3>Sin internet y versión</h3>
    <p class="help">Podés cargar vendedores, armar la ruta y marcar retirados sin señal. Los cambios quedan guardados en el celular y se suben solos cuando vuelve internet. El mapa muestra las zonas que ya viste con internet.</p>
    <div class="ok-line" id="cfgCola"></div>
    <button class="btn ghost sm" style="margin-top:10px" onclick="sincronizar(true)"><i data-i="refresh"></i>Subir cambios ahora</button>
@@ -421,6 +450,22 @@
   </section>
  </div>
  <div class="df"><button class="btn ghost" onclick="$('cfg').close()">Cancelar</button><button class="btn" id="btnCfg" onclick="guardarConfig()"><i data-i="check"></i>Guardar</button></div>
+</dialog>
+
+<!-- LINK PARA VENDEDORES -->
+<dialog id="linkDlg" class="sheet">
+ <div class="dh"><h2>Link para vendedores</h2><button class="btn ghost icon" onclick="$('linkDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
+ <div class="db">
+  <p class="help" style="margin:12px 0">Mandá este link: la persona completa sus datos y monedas, y te aparece cargada en Vendedores.</p>
+  <b style="display:block;margin-bottom:8px">¿Qué día pasás?</b>
+  <div class="seg" style="grid-template-columns:1fr 1fr">
+   <button data-lk="libre" onclick="lkModo('libre')">Que elijan ellos</button>
+   <button data-lk="dia" onclick="lkModo('dia')">Elegir un día</button>
+  </div>
+  <label class="field" id="lkDiaBox" style="margin-top:10px;display:none"><span>Día</span><input id="lkDia" type="date"></label>
+  <p class="help" style="margin:12px 0 0" id="lkFranjas"></p>
+ </div>
+ <div class="df"><button class="btn ghost" onclick="copiarLink()">Copiar link</button><button class="btn" onclick="compartirLink()"><i data-i="upload"></i>Compartir</button></div>
 </dialog>
 
 <!-- CAJA: REGISTRAR VENTA -->
@@ -489,7 +534,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-04-f";
+var VERSION="2026-12-07-a";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -579,6 +624,8 @@ let cola = LS.get("cola", []);
 let movs = LS.get("movs", []);               // movimientos de la caja (tabla "movimientos" en Supabase)
 let cajaOK = true;                           // false si en Supabase todavía no está la tabla "movimientos"               // cambios que falta subir
 const MENSAJE = "Hola {nombre}, voy en camino a retirar las monedas.";
+const FRANJAS = ["9 a 12", "12 a 15", "15 a 18", "18 a 21"];
+const MSG_LINK = "Hola! Completá tus datos y las monedas que tenés en este link, y te paso a buscar:";
 let cfg = Object.assign({origen:"dir", dir:"Urquiza 354", loc:"Andino", coord:null, radio:50, logo:null, mensaje:MENSAJE}, LS.get("config", {}));
 if (!cfg.coord && cfg.dir==="Urquiza 354" && cfg.loc==="Andino") cfg.coord = LS.get("casa", null);
 function guardarLocal(){ LS.set("vendedores", vendedores); LS.set("cola", cola); LS.set("movs", movs); }
@@ -612,6 +659,8 @@ const ICONOS = {
   upload:'<path d="M12 16V4M6 10l6-6 6 6M4 20h16"/>',
   list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   chev:'<path d="m6 9 6 6 6-6"/>',
+  chevr:'<path d="m9 6 6 6-6 6"/>',
+  back:'<path d="m15 6-6 6 6 6"/>',
   scale:'<path d="M12 3v18M5 21h14M6 7h12M6 7l-3 7a3 3 0 0 0 6 0L6 7zM18 7l-3 7a3 3 0 0 0 6 0l-3-7z"/>',
   edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   wsp:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/><path d="M9 10.5c.5 2 2.5 4 4.5 4.5l1.3-1.3 2 1-.3 1.3c-3.5.5-8-4-7.5-7.5L10.3 8l1 2z"/>'
@@ -967,6 +1016,7 @@ async function traer(){
     if (pendientes()) return;          // hubo cambios mientras bajaba: primero se suben
     // los que se cargaron sin internet y todavía no subieron, se mantienen
     vendedores = (data||[]).concat(vendedores.filter(v => esTmp(v.id)));
+    setTimeout(avisarLinks, 0);
     const r2 = await sb.from("movimientos").select("*").order("creado");
     if (r2.error){ if (faltaTabla(r2.error)) cajaOK = false; }
     else {
@@ -1000,7 +1050,8 @@ window.guardar = () => {
   if (editId){
     const v = porId(editId);
     if (!v){ limpiarForm(); return toast("Ese vendedor ya no existe", "err"); }
-    if (v.monedas && v.monedas._precios) base.monedas._precios = v.monedas._precios;   // un retirado mantiene el precio con que se le pagó
+    if (v.monedas && v.monedas._precios) base.monedas._precios = v.monedas._precios;
+    if (v.monedas && v.monedas._link) base.monedas._link = v.monedas._link;            // sigue marcado como "del link"   // un retirado mantiene el precio con que se le pagó
     const mudo = v.direccion !== base.direccion || v.localidad !== base.localidad || !v.coord;   // sin ubicación: se vuelve a buscar
     const datos = mudo ? {...base, coord:null} : base;
     const ins = cola.find(o => o.t === "ins" && o.id === v.id);
@@ -1120,7 +1171,9 @@ function fechaTxt(dia){
 function cuando(v){
   const p = [];
   if (v.dia) p.push(fechaTxt(v.dia));
-  if (v.hora) p.push(String(v.hora).slice(0,5) + " hs");
+  const fr = v.monedas && v.monedas._link && v.monedas._link.franja;
+  if (fr) p.push(fr + (/\d$/.test(fr) ? " hs" : ""));        // horario elegido en el link
+  else if (v.hora) p.push(String(v.hora).slice(0,5) + " hs");
   return p.join(" · ");
 }
 
@@ -1242,6 +1295,7 @@ function dibujarLista(){
     const chips = [
       v.retirado ? `<span class="chip done">Retirado</span>` : "",
       esTmp(v.id) ? `<span class="chip up">Sin subir</span>` : "",
+      v.monedas && v.monedas._link ? `<span class="chip link">${esNuevoLink(v) && !v.retirado ? "Nuevo · " : ""}del link</span>` : "",
       !v.coord && !esTmp(v.id) ? `<span class="chip warn">Sin ubicación</span>` : ""
     ].join("");
     const tel = v.telefono
@@ -1472,6 +1526,62 @@ window.guardarMovEdit = () => {
   cambiarMov(m.id, datos); $("movDlg").close(); hecho(); toast("Movimiento corregido");
 };
 
+// ---------- Link para vendedores (form.html) ----------
+// El link lleva en ?c= el día (si está fijo), los horarios y lo que pagás por cada moneda. El formulario inserta el vendedor
+// con monedas._link (franja y fecha de envío) y monedas._precios (lo que se le prometió pagar).
+const franjas = () => (cfg.franjas && cfg.franjas.length) ? cfg.franjas : FRANJAS;
+let lkTipo = "libre";
+window.lkModo = t => {
+  lkTipo = t;
+  document.querySelectorAll("[data-lk]").forEach(b => b.classList.toggle("on", b.dataset.lk === t));
+  $("lkDiaBox").style.display = t === "dia" ? "flex" : "none";
+};
+window.abrirLink = () => {
+  const hoy = new Date(); hoy.setMinutes(hoy.getMinutes() - hoy.getTimezoneOffset());
+  $("lkDia").min = hoy.toISOString().slice(0, 10);
+  $("lkFranjas").textContent = `Horarios que van a poder elegir: ${franjas().join(" · ")}. Los cambiás en Configuración → Link para vendedores.`;
+  lkModo(lkTipo); abrirDlg($("linkDlg"));
+};
+function armarLink(){
+  const datos = {d: lkTipo === "dia" ? $("lkDia").value : "", f: franjas(), p: Object.fromEntries(Object.keys(PRECIOS).map(k => [k, precio(k)]))};
+  const c = btoa(unescape(encodeURIComponent(JSON.stringify(datos)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return new URL("form.html?c=" + c, location.href.split("?")[0]).href;
+}
+function linkListo(){ if (lkTipo === "dia" && !$("lkDia").value){ toast("Elegí el día", "err"); return null; } return armarLink(); }
+window.compartirLink = async () => {
+  const url = linkListo(); if (!url) return;
+  const texto = `${cfg.msgLink || MSG_LINK}\n${url}`;
+  if (navigator.share){ try{ await navigator.share({text: texto}); $("linkDlg").close(); return; }catch(e){ if (e && e.name === "AbortError") return; } }
+  window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank");
+};
+window.copiarLink = async () => {
+  const url = linkListo(); if (!url) return;
+  try{ await navigator.clipboard.writeText(url); toast("Link copiado"); }
+  catch(e){ const i = document.createElement("input"); i.value = url; document.body.appendChild(i); i.select(); document.execCommand("copy"); i.remove(); toast("Link copiado"); }
+};
+// Aviso cuando llega alguien por el link, y se ubica solo en el mapa
+let ubicandoLink = false;
+async function avisarLinks(){
+  const vistos = LS.get("linkVistos", null), conLink = vendedores.filter(v => v.monedas && v.monedas._link && !esTmp(v.id));
+  if (vistos === null){ LS.set("linkVistos", conLink.map(v => String(v.id))); return; }   // la primera vez no avisa de los viejos
+  const nuevos = conLink.filter(v => !vistos.includes(String(v.id)));
+  if (nuevos.length){
+    LS.set("linkVistos", vistos.concat(nuevos.map(v => String(v.id))));
+    toast(nuevos.length === 1 ? `${nuevos[0].nombre} completó el formulario: ya está en tus vendedores` : `${nuevos.length} personas completaron el formulario: ya están en tus vendedores`);
+  }
+  if (ubicandoLink || !navigator.onLine) return;
+  const sinUbic = conLink.filter(v => !v.coord && !v.retirado && !(v.monedas._link.noUbica));
+  if (!sinUbic.length) return;
+  ubicandoLink = true;
+  for (const v of sinUbic){
+    const c = await geocodificar(v.direccion, v.localidad);
+    cambiarLocal(v.id, c ? {coord: c} : {monedas: {...v.monedas, _link: {...v.monedas._link, noUbica: true}}});
+    await espera(1100);
+  }
+  ubicandoLink = false; hecho();
+}
+const esNuevoLink = v => { const e = v.monedas && v.monedas._link && Date.parse(v.monedas._link.enviado); return e && Date.now() - e < 48 * 3600 * 1000; };
+
 // ---------- Configuración ----------
 const porKilo = g => g ? `1 kg ≈ ${Math.round(1000 / g)} u.` : "sin peso";
 const num = t => { const n = parseFloat(String(t||"").replace(/\./g, "").replace(",", ".")); return n > 0 ? n : null; };
@@ -1511,6 +1621,17 @@ function aplicarLogo(){
 function pintarUbicCfg(){
   $("cfgUbic").innerHTML = cfgTemp.coord ? `${ico("check")} Lugar de salida ubicado en el mapa.` : `${ico("pin")} Se va a buscar en el mapa al guardar (hace falta internet).`;
 }
+window.cfgVer = sec => {
+  document.querySelectorAll("#cfg [data-sec]").forEach(x => x.classList.toggle("on", x.dataset.sec === sec));
+  $("cfgMenu").style.display = "none"; $("cfgVolver").style.display = "grid";
+  $("cfgTitulo").textContent = document.querySelector(`#cfg [data-sec="${sec}"] h3`).textContent;
+  document.querySelector("#cfg .db").scrollTop = 0;
+};
+window.cfgMenu = () => {
+  document.querySelectorAll("#cfg [data-sec]").forEach(x => x.classList.remove("on"));
+  $("cfgMenu").style.display = "grid"; $("cfgVolver").style.display = "none"; $("cfgTitulo").textContent = "Configuración";
+  document.querySelector("#cfg .db").scrollTop = 0;
+};
 window.abrirConfig = () => {
   cfgTemp = {...cfg};
   $("cfgMsg").value = cfg.mensaje || MENSAJE;
@@ -1524,6 +1645,9 @@ window.abrirConfig = () => {
   $("cfgCompraKgPlat").value = cfg.compraKgPlat ? Number(cfg.compraKgPlat).toLocaleString("es-AR") : "";
   $("cfgLogo").src = cfg.logo || "icons/icon-192.png";
   pintarUbicCfg(); pintarRed();
+  $("cfgFranjas").value = franjas().join("\n");
+  $("cfgMsgLink").value = cfg.msgLink || MSG_LINK;
+  cfgMenu();
   abrirDlg($("cfg"));
 };
 // Si escribís o cambiás la dirección de salida, se usa esa dirección (se marca sola "Desde una dirección fija").
@@ -1600,6 +1724,8 @@ window.guardarConfig = async () => {
   cfgTemp.ventaKgPlat = num($("cfgVentaKgPlat").value);
   cfgTemp.mensaje = $("cfgMsg").value.trim() || MENSAJE;
   cfgTemp.wspAbre = $("cfgWspModo").value;
+  cfgTemp.franjas = $("cfgFranjas").value.split("\n").map(x => x.trim()).filter(Boolean);
+  cfgTemp.msgLink = $("cfgMsgLink").value.trim() || MSG_LINK;
   let aviso = "";
   if (!cfgTemp.coord && cfgTemp.dir !== GPS_FIJO){
     btn.disabled = true;
