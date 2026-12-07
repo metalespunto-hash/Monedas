@@ -239,6 +239,11 @@
  #cfg .db section.on{display:block}
  #cfg .db section.on > h3{display:none}
  .cfgmenu{display:grid;gap:8px;padding:12px 0}
+ .agenda{display:grid;gap:8px}
+ .agenda .dia{display:grid;grid-template-columns:auto 92px 1fr;gap:10px;align-items:center;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft)}
+ .agenda .dia input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand)}
+ .agenda .dia input[type=text]{min-height:42px !important;padding:8px 10px !important;background:var(--card)}
+ .agenda .dia.off{opacity:.55} .agenda .dia.off input[type=text]{visibility:hidden}
  .cfgmenu button{font:inherit;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;
   padding:14px;border:1.5px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink);cursor:pointer}
  .cfgmenu button:active{background:var(--brand-soft)}
@@ -424,10 +429,10 @@
   </section>
   <section data-sec="link">
    <h3>Link para vendedores</h3>
-   <p class="help">Los horarios que pueden elegir las personas en el formulario. Uno por renglón (por ejemplo "9 a 12" o "por la tarde").</p>
-   <textarea id="cfgFranjas" rows="5"></textarea>
+   <p class="help">Los días que trabajás y sus horarios, separados por coma (por ejemplo "9 a 12, 15 a 18"). Si dejás un día activo sin horarios, la persona solo elige el día.</p>
+   <div class="agenda" id="cfgAgenda"></div>
    <label class="field" style="margin-top:12px"><span>Mensaje que va con el link</span><textarea id="cfgMsgLink" rows="3"></textarea></label>
-   <p class="help" style="margin:10px 0 0">El link se comparte desde la pestaña Vendedores, con el botón "Compartir link para vendedores" (debajo del buscador).</p>
+   <p class="help" style="margin:10px 0 0">Los días sin tilde no se pueden elegir. El link se comparte desde la pestaña Vendedores, con el botón "Compartir link para vendedores" (debajo del buscador).</p>
   </section>
   <section data-sec="wsp">
    <h3>Mensaje de WhatsApp</h3>
@@ -462,7 +467,10 @@
    <button data-lk="libre" onclick="lkModo('libre')">Que elijan ellos</button>
    <button data-lk="dia" onclick="lkModo('dia')">Elegir un día</button>
   </div>
-  <label class="field" id="lkDiaBox" style="margin-top:10px;display:none"><span>Día</span><input id="lkDia" type="date"></label>
+  <div id="lkDiaBox" style="display:none;margin-top:10px">
+   <label class="field"><span>Día</span><input id="lkDia" type="date"></label>
+   <label class="field" style="margin-top:10px"><span>Horarios de ese día (separados por coma)</span><input id="lkHor" placeholder="Ej: 9 a 12, 15 a 18"></label>
+  </div>
   <p class="help" style="margin:12px 0 0" id="lkFranjas"></p>
  </div>
  <div class="df"><button class="btn ghost" onclick="copiarLink()">Copiar link</button><button class="btn" onclick="compartirLink()"><i data-i="upload"></i>Compartir</button></div>
@@ -534,7 +542,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-07-b";
+var VERSION="2026-12-07-c";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1530,24 +1538,50 @@ window.guardarMovEdit = () => {
 // El link lleva en ?c= el día (si está fijo), los horarios y lo que pagás por cada moneda. El formulario inserta el vendedor
 // con monedas._link (franja y fecha de envío) y monedas._precios (lo que se le prometió pagar).
 const franjas = () => (cfg.franjas && cfg.franjas.length) ? cfg.franjas : FRANJAS;
+// Agenda: días que trabajás (0 = domingo … 6 = sábado) con sus horarios. Día presente = activo; lista vacía = sin horario.
+const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
+function agenda(){
+  if (cfg.agenda) return cfg.agenda;
+  const a = {}; [1, 2, 3, 4, 5, 6].forEach(d => a[d] = franjas().slice()); return a;   // por defecto: lunes a sábado con los horarios de siempre
+}
+const separar = t => String(t || "").split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+function pintarAgenda(a){
+  $("cfgAgenda").innerHTML = ORDEN_DIAS.map(d => `<label class="dia ${a[d] ? "" : "off"}" data-dia="${d}">
+    <input type="checkbox" ${a[d] ? "checked" : ""} onchange="this.parentNode.classList.toggle('off', !this.checked)">
+    <b>${DIAS[d]}</b><input type="text" value="${esc((a[d] || []).join(", "))}" placeholder="Ej: 9 a 12, 15 a 18"></label>`).join("");
+}
+function leerAgenda(){
+  const a = {};
+  document.querySelectorAll("#cfgAgenda [data-dia]").forEach(r => { if (r.querySelector("input[type=checkbox]").checked) a[r.dataset.dia] = separar(r.querySelector("input[type=text]").value); });
+  return a;
+}
+const resumenAgenda = a => ORDEN_DIAS.filter(d => a[d]).map(d => `${DIAS[d].slice(0, 3)}${a[d].length ? " " + a[d].join(", ") : ""}`).join(" · ") || "ningún día activo";
 let lkTipo = "libre";
 window.lkModo = t => {
   lkTipo = t;
   document.querySelectorAll("[data-lk]").forEach(b => b.classList.toggle("on", b.dataset.lk === t));
-  $("lkDiaBox").style.display = t === "dia" ? "flex" : "none";
+  $("lkDiaBox").style.display = t === "dia" ? "block" : "none";
 };
 window.abrirLink = () => {
   const hoy = new Date(); hoy.setMinutes(hoy.getMinutes() - hoy.getTimezoneOffset());
   $("lkDia").min = hoy.toISOString().slice(0, 10);
-  $("lkFranjas").textContent = `Horarios que van a poder elegir: ${franjas().join(" · ")}. Los cambiás en Configuración → Link para vendedores.`;
+  $("lkFranjas").textContent = `Días y horarios que van a poder elegir: ${resumenAgenda(agenda())}. Los cambiás en Configuración → Link para vendedores.`;
+  $("lkDia").onchange = () => { const d = $("lkDia").value; if (d) $("lkHor").value = (agenda()[new Date(d + "T00:00:00").getDay()] || []).join(", "); };
   lkModo(lkTipo); abrirDlg($("linkDlg"));
 };
 function armarLink(){
-  const datos = {d: lkTipo === "dia" ? $("lkDia").value : "", f: franjas(), p: Object.fromEntries(Object.keys(PRECIOS).map(k => [k, precio(k)]))};
+  const fijo = lkTipo === "dia" ? $("lkDia").value : "";
+  const datos = {d: fijo, a: agenda(), p: Object.fromEntries(Object.keys(PRECIOS).map(k => [k, precio(k)]))};
+  if (fijo) datos.f = separar($("lkHor").value);      // horarios de ese día (se pueden cambiar solo para este link)
   const c = btoa(unescape(encodeURIComponent(JSON.stringify(datos)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return new URL("form.html?c=" + c, location.href.split("?")[0]).href;
 }
-function linkListo(){ if (lkTipo === "dia" && !$("lkDia").value){ toast("Elegí el día", "err"); return null; } return armarLink(); }
+function linkListo(){
+  if (lkTipo === "dia" && !$("lkDia").value){ toast("Elegí el día", "err"); return null; }
+  if (lkTipo === "libre" && !Object.keys(agenda()).length){ toast("Activá al menos un día en Configuración → Link para vendedores", "err"); return null; }
+  return armarLink();
+}
 window.compartirLink = async () => {
   const url = linkListo(); if (!url) return;
   const texto = `${cfg.msgLink || MSG_LINK}\n${url}`;
@@ -1645,7 +1679,7 @@ window.abrirConfig = () => {
   $("cfgCompraKgPlat").value = cfg.compraKgPlat ? Number(cfg.compraKgPlat).toLocaleString("es-AR") : "";
   $("cfgLogo").src = cfg.logo || "icons/icon-192.png";
   pintarUbicCfg(); pintarRed();
-  $("cfgFranjas").value = franjas().join("\n");
+  pintarAgenda(agenda());
   $("cfgMsgLink").value = cfg.msgLink || MSG_LINK;
   cfgMenu();
   abrirDlg($("cfg"));
@@ -1724,7 +1758,7 @@ window.guardarConfig = async () => {
   cfgTemp.ventaKgPlat = num($("cfgVentaKgPlat").value);
   cfgTemp.mensaje = $("cfgMsg").value.trim() || MENSAJE;
   cfgTemp.wspAbre = $("cfgWspModo").value;
-  cfgTemp.franjas = $("cfgFranjas").value.split("\n").map(x => x.trim()).filter(Boolean);
+  cfgTemp.agenda = leerAgenda();
   cfgTemp.msgLink = $("cfgMsgLink").value.trim() || MSG_LINK;
   let aviso = "";
   if (!cfgTemp.coord && cfgTemp.dir !== GPS_FIJO){
