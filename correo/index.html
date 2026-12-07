@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f766e">
+<title>Vendé tus monedas por correo</title>
+<link rel="icon" type="image/png" href="../icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<!-- Tarjeta que muestra WhatsApp al compartir el link -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Compra de monedas">
+<meta property="og:title" content="Vendé tus monedas por correo">
+<meta property="og:description" content="Completá tus datos y las monedas que tenés, y mandámelas por correo. El envío lo pago yo.">
+<meta property="og:image" content="https://metalespunto-hash.github.io/Monedas/icons/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:url" content="https://metalespunto-hash.github.io/Monedas/correo/">
+<meta name="description" content="Completá tus datos y las monedas que tenés, y mandámelas por correo. El envío lo pago yo.">
+<style>
+ /* Formulario público para vender por correo (gente de otras provincias).
+    Se paga por kilo (las plateadas por unidad); el envío va con pago en destino. Los datos (precio del kilo, mínimo,
+    dirección de envío) se leen de Supabase con datos_link (campo "e"), que guarda la app. */
+ :root{--bg:#eef2f5;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--soft:#f6f8fa;--brand:#0f766e;--brand-d:#115e59;
+  --ok-soft:#dcfce7;--ok-ink:#15803d;--gold:#f59e0b;--gold-soft:#fef3c7;--gold-ink:#92400e;--danger:#dc2626;--danger-soft:#fee2e2}
+ @media (prefers-color-scheme:dark){:root{--bg:#0b1117;--card:#141c25;--ink:#e6edf3;--muted:#8fa0b4;--line:#253244;--soft:#1b2531;
+  --ok-soft:#12301d;--ok-ink:#4ade80;--gold-soft:#3a2d0c;--gold-ink:#fcd34d;--danger-soft:#3b1a1a;--danger:#f87171}}
+ *{box-sizing:border-box}
+ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4}
+ header{background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;padding:calc(20px + env(safe-area-inset-top)) 18px 30px;display:flex;gap:12px;align-items:center}
+ header img{width:44px;height:44px;border-radius:12px}
+ header b{font-size:22px;display:block;letter-spacing:-.01em} header span{opacity:.9;font-size:15px}
+ main{padding:0 14px calc(30px + env(safe-area-inset-bottom));max-width:560px;margin:-16px auto 0}
+ .card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;border:1px solid var(--line);box-shadow:0 8px 24px rgba(15,23,42,.06)}
+ h2{font-size:16px;margin:0 0 12px}
+ .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ label.f{display:block} label.f + label.f{margin-top:10px}
+ label.f span{display:block;font-size:13px;font-weight:650;color:var(--muted);margin-bottom:5px}
+ input,select{font:inherit;font-size:16px;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);min-height:48px;outline:none;-webkit-appearance:none;appearance:none;margin:0}
+ input:focus,select:focus{border-color:var(--brand);background:var(--card)}
+ .coins{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+ .coin{background:var(--soft);border:1.5px solid var(--line);border-radius:14px;padding:8px}
+ .coin.has{background:var(--gold-soft);border-color:var(--gold)}
+ .coin b{font-size:14px;display:block} .coin small{color:var(--muted);font-size:12px}
+ .coin input{margin-top:6px;text-align:center;font-weight:700;background:var(--card);min-height:42px;padding:6px}
+ .total{background:var(--ok-soft);color:var(--ok-ink);border-radius:14px;padding:12px 16px;margin-top:12px;font-weight:650;display:grid;gap:4px}
+ .total div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+ .total b{font-size:24px}
+ .falta{background:var(--gold-soft);color:var(--gold-ink);border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:600;display:none}
+ .precio{background:var(--ok-soft);color:var(--ok-ink);border-radius:12px;padding:12px;font-weight:650;margin-bottom:12px}
+ .envio{background:var(--soft);border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;line-height:1.5}
+ .envio b{display:block;font-size:17px}
+ ol{padding-left:20px;margin:10px 0 0} ol li{margin-bottom:6px}
+ .enviar{font:inherit;font-weight:700;font-size:17px;width:100%;min-height:54px;border:0;border-radius:14px;background:var(--brand);color:#fff;cursor:pointer}
+ .enviar:disabled{opacity:.6}
+ small.ayuda{color:var(--muted)}
+ .err{background:var(--danger-soft);color:var(--danger);border-radius:12px;padding:12px;font-weight:600;margin-bottom:12px;display:none}
+ .listo{text-align:center;padding:30px 18px}
+ .listo .envio{text-align:left;margin-top:14px}
+ body.cargando main{opacity:0}
+ .listo .tilde{width:72px;height:72px;border-radius:50%;background:var(--ok-soft);color:var(--ok-ink);display:grid;place-items:center;margin:0 auto 14px;font-size:38px}
+ .listo h2{font-size:22px;margin-bottom:8px}
+</style>
+</head>
+<body class="cargando">
+<header><img src="../icons/icon-192.png" alt=""><div><b>Vendé tus monedas</b><span>Mandámelas por correo, el envío lo pago yo.</span></div></header>
+<main>
+ <form id="form" novalidate>
+  <div class="err" id="err"></div>
+  <div class="card"><h2>Tus datos</h2>
+   <div class="grid2">
+    <label class="f"><span>Nombre y apellido</span><input id="nombre" autocomplete="name" required></label>
+    <label class="f"><span>Teléfono</span><input id="telefono" type="tel" autocomplete="tel" required></label>
+   </div>
+   <div class="grid2" style="margin-top:10px">
+    <label class="f"><span>Localidad</span><input id="localidad" autocomplete="address-level2" required></label>
+    <label class="f"><span>Código postal</span><input id="cp" inputmode="numeric" autocomplete="postal-code"></label>
+   </div>
+   <label class="f" style="margin-top:10px"><span>Provincia</span><select id="provincia"></select></label>
+  </div>
+
+  <div class="card"><h2>¿Cuántas monedas tenés?</h2>
+   <div class="precio" id="precioKg"></div>
+   <div class="coins" id="coins"></div>
+   <div class="total">
+    <div><span>Pesan</span><span id="peso">0 kg</span></div>
+    <div><span>Te pago</span><b id="total">$0</b></div>
+   </div>
+   <div class="falta" id="falta"></div>
+  </div>
+
+  <div class="card"><h2>¿Cómo me las mandás?</h2>
+   <div class="envio" id="envio"></div>
+  </div>
+
+  <button class="enviar" id="enviar" type="submit">Enviar</button>
+  <p style="text-align:center"><small class="ayuda">Tus datos solo los ve quien te compra las monedas.</small></p>
+ </form>
+ <div class="card listo" id="listo" style="display:none"><div class="tilde">✓</div><h2>¡Listo, gracias!</h2><p>Ya me llegaron tus datos. Te escribo para confirmar. Cuando quieras, despachá el paquete así:</p><div class="envio" id="envio2"></div></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL = "https://zwzptyzkugdtldfkzmmf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_JWE3oSv4MyFp2zmPRBV1Hg_w4-FWvJZ";
+const MONEDAS = ["10 pesos", "2 pesos", "1 peso", "50 centavos", "25 centavos", "25 plateada", "Llaves"];
+const PROVINCIAS = ["Buenos Aires", "Ciudad de Buenos Aires", "Catamarca", "Chaco", "Chubut", "Córdoba", "Corrientes", "Entre Ríos", "Formosa", "Jujuy",
+  "La Pampa", "La Rioja", "Mendoza", "Misiones", "Neuquén", "Río Negro", "Salta", "San Juan", "San Luis", "Santa Cruz", "Santa Fe",
+  "Santiago del Estero", "Tierra del Fuego", "Tucumán"];
+const $ = id => document.getElementById(id);
+const pesos = n => "$" + (Math.round(n * 10) / 10).toLocaleString("es-AR");
+const kg = n => n.toLocaleString("es-AR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) + " kg";
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+(async () => {
+// Datos que guarda la app: kg (precio del kilo), min (kilos mínimos), p (precio por unidad), g (gramos por unidad) y adónde mandarlo
+let e = null;
+try{
+  const r = await supabase.createClient(SUPABASE_URL, SUPABASE_KEY).rpc("datos_link");
+  if (!r.error && r.data && r.data.e) e = r.data.e;
+}catch(x){}
+document.body.classList.remove("cargando");
+if (!e){ $("form").innerHTML = `<div class="card"><h2>Este link no está disponible</h2><p>Escribime y te paso uno nuevo.</p></div>`; return; }
+
+$("provincia").innerHTML = `<option value="">Elegí tu provincia</option>` + PROVINCIAS.map(p => `<option>${p}</option>`).join("");
+$("precioKg").textContent = `Te pago ${pesos(e.kg)} el kilo` + (e.p["25 plateada"] ? ` (las plateadas, ${pesos(e.p["25 plateada"])} cada una)` : "") + ". El envío lo pago yo.";
+$("coins").innerHTML = MONEDAS.map(k => `<div class="coin"><b>${k}</b><small>${pesos(e.p[k] || 0)} c/u</small>
+  <input type="number" inputmode="numeric" min="0" placeholder="0" data-m="${k}"></div>`).join("");
+
+const destino = [e.nombre, e.dir, [e.loc, e.cp && "CP " + e.cp].filter(Boolean).join(" · ")].filter(Boolean).map(esc).join("<br>");
+const comoMandar = `<b>Mandalo con pago en destino a:</b>${destino}
+  <ol><li>Poné las monedas en una caja o bolsa bien cerrada.</li>
+  <li>Despachalo por Correo Argentino, OCA o Andreani con <b style="display:inline;font-size:inherit">pago en destino</b>: el envío lo pago yo cuando llega.</li>
+  <li>Escribime por WhatsApp el número de seguimiento.</li>
+  <li>Cuando lo recibo y lo cuento, te transfiero.</li></ol>`;
+$("envio").innerHTML = comoMandar; $("envio2").innerHTML = comoMandar;
+
+let kilos = 0;
+const calc = () => {
+  let t = 0, g = 0;
+  document.querySelectorAll("[data-m]").forEach(i => {
+    const n = +i.value || 0, k = i.dataset.m;
+    t += n * (e.p[k] || 0); g += n * ((e.g && e.g[k]) || 0);
+    i.closest(".coin").classList.toggle("has", n > 0);
+  });
+  kilos = g / 1000; $("err").style.display = "none";
+  $("total").textContent = pesos(t); $("peso").textContent = "≈ " + kg(kilos);
+  const falta = e.min > 0 && kilos > 0 && kilos < e.min;
+  $("falta").style.display = falta ? "block" : "none";
+  if (falta) $("falta").textContent = `El mínimo para mandar por correo es ${kg(e.min)}: te faltan ≈ ${kg(e.min - kilos)}.`;
+  return t;
+};
+document.querySelectorAll("[data-m]").forEach(i => i.addEventListener("input", calc));
+
+const error = t => { $("err").textContent = t; $("err").style.display = "block"; window.scrollTo({top: 0, behavior: "smooth"}); };
+$("form").addEventListener("submit", async ev => {
+  ev.preventDefault(); $("err").style.display = "none";
+  const nombre = $("nombre").value.trim(), telefono = $("telefono").value.trim(), localidad = $("localidad").value.trim(), cp = $("cp").value.trim(), provincia = $("provincia").value;
+  if (!nombre || !telefono || !localidad || !provincia) return error("Completá tu nombre, teléfono, localidad y provincia.");
+  const monedas = {}; document.querySelectorAll("[data-m]").forEach(i => monedas[i.dataset.m] = +i.value || 0);
+  if (!Object.values(monedas).some(n => n > 0)) return error("Poné cuántas monedas tenés.");
+  calc();
+  if (e.min > 0 && kilos < e.min) return error(`El mínimo para mandar por correo es ${kg(e.min)}. Con lo que pusiste son ≈ ${kg(kilos)}.`);
+  monedas._precios = e.p;                                                      // lo que se le prometió pagar (por unidad)
+  monedas._link = {franja: "Por correo", enviado: new Date().toISOString()};   // marca: vino del link
+  monedas._envio = {provincia, cp, kilos: Math.round(kilos * 100) / 100};      // viene por correo (pago en destino)
+  $("enviar").disabled = true; $("enviar").textContent = "Enviando...";
+  try{
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const { error: err } = await sb.from("vendedores").insert({nombre, apellido: "", telefono,
+      direccion: `Por correo desde ${localidad}, ${provincia}${cp ? " (CP " + cp + ")" : ""}`, localidad, dia: "", hora: "",
+      monedas, coord: null, orden: 999, retirado: false});
+    if (err) throw err;
+    $("form").style.display = "none"; $("listo").style.display = "block"; window.scrollTo(0, 0);
+  }catch(x){
+    $("enviar").disabled = false; $("enviar").textContent = "Enviar";
+    error("No se pudo enviar. Revisá tu conexión y probá de nuevo.");
+  }
+});
+})();
+</script>
+</body>
+</html>
