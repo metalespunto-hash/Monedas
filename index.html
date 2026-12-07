@@ -298,7 +298,6 @@
 
 <!-- PESTAÑA CARGAR -->
 <section class="tab" id="tab-cargar">
-<button class="btn ghost" style="margin-bottom:12px" onclick="abrirLink()"><i data-i="upload"></i>Compartir link para vendedores</button>
 <div class="card">
  <h2><i data-i="userplus"></i><span id="tituloForm">Nuevo vendedor</span></h2>
  <div class="grid2">
@@ -345,6 +344,7 @@
 <section class="tab" id="tab-lista">
 <div class="filtros">
  <input id="buscar" type="search" placeholder="Buscar por nombre o dirección" oninput="dibujarLista()">
+ <button class="btn ghost sm" onclick="abrirLink()"><i data-i="upload"></i>Compartir link para vendedores</button>
  <div class="seg" id="seg">
   <button data-f="pend" onclick="filtrar('pend')">Pendientes</button>
   <button data-f="ret" onclick="filtrar('ret')">Retirados</button>
@@ -427,7 +427,7 @@
    <p class="help">Los horarios que pueden elegir las personas en el formulario. Uno por renglón (por ejemplo "9 a 12" o "por la tarde").</p>
    <textarea id="cfgFranjas" rows="5"></textarea>
    <label class="field" style="margin-top:12px"><span>Mensaje que va con el link</span><textarea id="cfgMsgLink" rows="3"></textarea></label>
-   <p class="help" style="margin:10px 0 0">El link se comparte desde la pestaña Cargar, con el botón "Compartir link para vendedores".</p>
+   <p class="help" style="margin:10px 0 0">El link se comparte desde la pestaña Vendedores, con el botón "Compartir link para vendedores" (debajo del buscador).</p>
   </section>
   <section data-sec="wsp">
    <h3>Mensaje de WhatsApp</h3>
@@ -534,7 +534,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-07-a";
+var VERSION="2026-12-07-b";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
