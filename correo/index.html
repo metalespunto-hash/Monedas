@@ -61,6 +61,8 @@
  body.cargando main{opacity:0}
  .listo .tilde{width:72px;height:72px;border-radius:50%;background:var(--ok-soft);color:var(--ok-ink);display:grid;place-items:center;margin:0 auto 14px;font-size:38px}
  .listo h2{font-size:22px;margin-bottom:8px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.links a{display:inline-block;padding:9px 14px;border-radius:10px;background:var(--ok-soft);color:var(--ok-ink);font-weight:600;text-decoration:none;font-size:15px}
 </style>
 </head>
 <body class="cargando">
@@ -135,7 +137,8 @@ $("coins").innerHTML = MONEDAS.map(k => `<div class="coin"><b>${k}</b><small dat
 const destino = [e.nombre, e.dir, [e.loc, e.cp && "CP " + e.cp].filter(Boolean).join(" · ")].filter(Boolean).map(esc).join("<br>");
 const comoMandar = `<b>Mandalo con pago en destino a:</b>${destino}
   <ol><li>Poné las monedas en bolsas bien cerradas, adentro de una caja firme y bien encintada (pesan mucho y una caja débil se rompe en el camino).</li>
-  <li>Despachalo por Correo Argentino, OCA o Andreani con <b style="display:inline;font-size:inherit">pago en destino</b>: el envío lo pago yo cuando llega.</li>
+  <li>Despachalo <b style="display:inline;font-size:inherit">solo por Correo Argentino</b> (OCA y Andreani no llegan acá) con <b style="display:inline;font-size:inherit">pago en destino</b>: el envío lo pago yo cuando llega.
+   <div class="links"><a href="https://www.correoargentino.com.ar/formularios/sucursales" target="_blank" rel="noopener">Buscá tu sucursal</a><a href="https://www.correoargentino.com.ar/formularios/e-commerce" target="_blank" rel="noopener">Cotizá el envío</a></div></li>
   <li>Escribime por WhatsApp el número de seguimiento.</li>
   <li>Cuando lo recibo y lo cuento, te transfiero.</li></ol>`;
 $("envio").innerHTML = comoMandar; $("envio2").innerHTML = comoMandar;
