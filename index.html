@@ -113,6 +113,7 @@
  .btn{font:inherit;font-weight:650;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;
   padding:12px 16px;border-radius:13px;border:0;cursor:pointer;background:var(--brand);color:#fff;text-decoration:none;transition:transform .08s,filter .15s;margin:0}
  .btn:active{transform:scale(.98);filter:brightness(.95)}
+ .btn.copiado,.btn.ghost.copiado{background:var(--ok-soft,#dcfce7);color:var(--ok-ink,#15803d);border-color:transparent}
  .btn:disabled{opacity:.55}
  .btn.ghost{background:var(--soft);color:var(--ink);border:1.5px solid var(--line)}
  .btn.danger{background:var(--danger-soft);color:var(--danger)}
@@ -565,7 +566,7 @@
   </div>
   <p class="help" id="lkCorreoBox" style="display:none;margin:0"></p>
  </div>
- <div class="df"><button class="btn ghost" onclick="copiarLink()">Copiar link</button><button class="btn" onclick="compartirLink()"><i data-i="upload"></i>Compartir</button></div>
+ <div class="df"><button class="btn ghost" id="lkCopiar" onclick="copiarLink()">Copiar link</button><button class="btn" onclick="compartirLink()"><i data-i="upload"></i>Compartir</button></div>
 </dialog>
 
 <!-- CAJA: REGISTRAR VENTA -->
@@ -640,7 +641,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-08-a";
+var VERSION="2026-12-08-b";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -819,6 +820,8 @@ $("localidad").innerHTML = opcionesLoc; $("locLista").innerHTML = opcionesLoc;
 
 function toast(msg, tipo){
   const t = $("toast"); t.textContent = msg; t.className = "toast show " + (tipo||"");
+  const dlg = [...document.querySelectorAll("dialog[open]")].pop() || document.body;   // con un diálogo abierto, el aviso va adentro (si no, queda tapado)
+  if (t.parentNode !== dlg) dlg.appendChild(t);
   clearTimeout(toast.h); toast.h = setTimeout(() => t.className = "toast", msg.length > 60 ? 6000 : 3500);
 }
 const estado = msg => $("estado").textContent = msg || "";
@@ -1855,9 +1858,32 @@ window.compartirLink = async () => {
   window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank");
 };
 window.copiarLink = async () => {
-  const url = await linkListo(); if (!url) return;
-  try{ await navigator.clipboard.writeText(url); toast("Link copiado"); }
-  catch(e){ const i = document.createElement("input"); i.value = url; document.body.appendChild(i); i.select(); document.execCommand("copy"); i.remove(); toast("Link copiado"); }
+  const b = $("lkCopiar"); if (b.disabled) return;
+  b.disabled = true; b.textContent = "Copiando…";
+  const listo = linkListo();   // en el iPhone hay que pedir el portapapeles en el mismo toque, aunque el link tarde un poco
+  let url = null, ok = false;
+  try{
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
+      const blob = listo.then(u => { if (!u) throw new Error("sin link"); url = u; return new Blob([u], {type: "text/plain"}); });
+      blob.catch(() => {});
+      await navigator.clipboard.write([new ClipboardItem({"text/plain": blob})]);
+      ok = true;
+    }
+  }catch(e){}
+  if (!ok){
+    url = await listo;
+    if (url){
+      try{ await navigator.clipboard.writeText(url); ok = true; }
+      catch(e){ const i = document.createElement("textarea"); i.value = url; $("linkDlg").appendChild(i); i.select(); try{ ok = document.execCommand("copy"); }catch(_){} i.remove(); }
+    }
+  }
+  b.disabled = false;
+  if (!url){ b.textContent = "Copiar link"; return; }
+  if (ok){
+    b.innerHTML = `${ico("check")}¡Copiado!`; b.classList.add("copiado"); if (navigator.vibrate) navigator.vibrate(30);
+    toast("Link copiado: pegalo en WhatsApp");
+    clearTimeout(copiarLink.h); copiarLink.h = setTimeout(() => { b.textContent = "Copiar link"; b.classList.remove("copiado"); }, 2500);
+  } else { b.textContent = "Copiar link"; prompt("No pude copiarlo solo. Mantené apretado el link para copiarlo:", url); }
 };
 // Aviso cuando llega alguien por el link, y se ubica solo en el mapa
 let ubicandoLink = false;
