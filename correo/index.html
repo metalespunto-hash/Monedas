@@ -61,6 +61,10 @@
  body.cargando main{opacity:0}
  .listo .tilde{width:72px;height:72px;border-radius:50%;background:var(--ok-soft);color:var(--ok-ink);display:grid;place-items:center;margin:0 auto 14px;font-size:38px}
  .listo h2{font-size:22px;margin-bottom:8px}
+.emps{padding-left:0;list-style:none;margin:8px 0 0;display:grid;gap:10px}
+.emp{background:var(--bg,#fff);border-radius:10px;padding:10px 12px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.links a{display:inline-block;padding:9px 14px;border-radius:10px;background:var(--ok-soft);color:var(--ok-ink);font-weight:600;text-decoration:none;font-size:15px}
 </style>
 </head>
 <body class="cargando">
@@ -132,10 +136,15 @@ $("precioKg").innerHTML = `Te pago ${pesos(e.kg)} el kilo` + (escalon ? `, y si 
 $("coins").innerHTML = MONEDAS.map(k => `<div class="coin"><b>${k}</b><small data-pu="${k}">${pesos(e.p[k] || 0)} c/u</small>
   <input type="number" inputmode="numeric" min="0" placeholder="0" data-m="${k}"></div>`).join("");
 
-const destino = [e.nombre, e.dir, [e.loc, e.cp && "CP " + e.cp].filter(Boolean).join(" · ")].filter(Boolean).map(esc).join("<br>");
-const comoMandar = `<b>Mandalo con pago en destino a:</b>${destino}
+const B = t => `<b style="display:inline;font-size:inherit">${t}</b>`;
+const suc = (nom, d, web) => d ? `<li class="emp">${B(nom)}: a la sucursal ${esc(d)}, para retirar en sucursal a nombre de ${esc(e.nombre || "quien recibe")}.
+   <div class="links"><a href="${web}" target="_blank" rel="noopener">Sucursales y cotizador de ${nom}</a></div></li>` : "";
+const comoMandar = `<b>Mandalo con pago en destino a nombre de:</b>${esc(e.nombre || "")}
   <ol><li>Poné las monedas en bolsas bien cerradas, adentro de una caja firme y bien encintada (pesan mucho y una caja débil se rompe en el camino).</li>
-  <li>Despachalo por Correo Argentino, OCA o Andreani con <b style="display:inline;font-size:inherit">pago en destino</b>: el envío lo pago yo cuando llega.</li>
+  <li>Despachalo con ${B("pago en destino")} (el envío lo pago yo cuando llega) por el correo que te quede más cómodo:
+   <ul class="emps"><li class="emp">${B("Correo Argentino")}: a mi dirección, ${[e.dir, [e.loc, e.cp && "CP " + e.cp].filter(Boolean).join(" · ")].filter(Boolean).map(esc).join(", ")}${e.ca ? `, o a la sucursal ${esc(e.ca)} para retirar ahí` : ""}.
+    <div class="links"><a href="https://www.correoargentino.com.ar/formularios/sucursales" target="_blank" rel="noopener">Buscá tu sucursal</a><a href="https://www.correoargentino.com.ar/formularios/e-commerce" target="_blank" rel="noopener">Cotizá el envío</a></div></li>
+   ${suc("Andreani", e.andreani, "https://www.andreani.com/")}${suc("Viacargo", e.viacargo, "https://www.viacargo.com.ar/")}</ul></li>
   <li>Escribime por WhatsApp el número de seguimiento.</li>
   <li>Cuando lo recibo y lo cuento, te transfiero.</li></ol>`;
 $("envio").innerHTML = comoMandar; $("envio2").innerHTML = comoMandar;
