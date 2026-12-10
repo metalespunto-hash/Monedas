@@ -215,8 +215,20 @@
  .sem .bc{background:var(--c-compra)} .sem .bv{background:var(--c-venta)}
  .semx{display:flex;gap:4px;margin-top:4px}
  .semx span{flex:1;min-width:0;text-align:center;font-size:11px;color:var(--muted);font-weight:600}
+ .pleg .plh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:0;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+ .pleg .plh > span{flex:1;display:grid;gap:1px;min-width:0}
+ .pleg .plh b{font-size:17px}
+ .pleg .plh small{color:var(--muted);font-size:13.5px;font-weight:600}
+ .pleg .flecha{transition:transform .2s;color:var(--muted)}
+ .pleg .plc{display:none;margin-top:12px}
+ .pleg.abierta .plc{display:block}
+ .pleg.abierta .flecha{transform:rotate(180deg)}
+ .flujo{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;color:var(--muted)}
+ .flujo b{display:block;font-size:17px;color:var(--ink)}
+ .flujo span:last-child{text-align:right}
+ .masmovs{margin-top:8px}
  .diahead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
- .diahead h2{display:flex;align-items:center;gap:8px;font-size:18px}
+ .diahead > b{font-size:16px;text-transform:capitalize}
  .diahead .btn{width:40px;min-height:40px}
  .diahead .btn:disabled{opacity:.3}
  .semdet .tot{border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
@@ -386,35 +398,42 @@
   <div class="stat"><small>Kilos sin vender</small><b id="cjStock">0 kg</b></div>
  </div>
  <div class="grid2"><button class="btn" onclick="abrirVenta()">Registrar venta</button><button class="btn ghost" onclick="abrirPlata()">Poner / sacar plata</button></div>
- <button class="btn ghost" style="margin-top:10px" onclick="abrirGasto()"><i data-i="minus"></i>Anotar gasto (GNC, comida…)</button>
+ <button class="btn ghost" style="margin-top:10px" onclick="abrirGnc()"><i data-i="fuel"></i>Anotar GNC</button>
 </div>
-<div class="card" id="numCard" style="display:none">
- <h2><i data-i="chart"></i>Números del negocio</h2>
- <div class="seg" style="margin:4px 0 10px">
-  <button data-np="semana" onclick="numPeriodo('semana')">Esta semana</button>
-  <button data-np="mes" onclick="numPeriodo('mes')">Este mes</button>
-  <button data-np="todo" onclick="numPeriodo('todo')">Todo</button>
+<div class="card pleg" id="numCard" style="display:none">
+ <button class="plh" onclick="plegar('numCard')"><i data-i="chart"></i><span><b>Números del negocio</b><small id="numRes"></small></span><i data-i="chev" class="flecha"></i></button>
+ <div class="plc">
+  <div class="seg" style="margin:0 0 10px">
+   <button data-np="semana" onclick="numPeriodo('semana')">Por semana</button>
+   <button data-np="mes" onclick="numPeriodo('mes')">Este mes</button>
+   <button data-np="todo" onclick="numPeriodo('todo')">Todo</button>
+  </div>
+  <div id="numSem">
+   <div class="semleg"><span><i style="background:var(--c-compra)"></i>Compras</span><span><i style="background:var(--c-venta)"></i>Ventas</span><span style="margin-left:auto">Tocá una barra</span></div>
+   <div class="sem" id="semBarras"></div>
+   <div class="semx" id="semFechas"></div>
+  </div>
+  <div class="semdet" id="numDet" style="margin-top:10px"></div>
+  <p class="help" style="margin:8px 0 0">Utilidad neta: lo que ganaste menos lo que sacaste de la ganancia (GNC, comida, etc.). Mark up: cuánto le sumás a lo que pagás. Punto de equilibrio: los kilos que tenés que vender para cubrir los gastos.</p>
+  <button class="btn" style="margin-top:12px" onclick="abrirPlan()"><i data-i="scale"></i>Calcular próxima compra (con crédito)</button>
  </div>
- <div class="semdet" id="numDet"></div>
- <p class="help" style="margin:8px 0 0">Utilidad neta: lo que ganaste después de los gastos. Mark up: cuánto le sumás a lo que pagás. Punto de equilibrio: los kilos que tenés que vender para cubrir los gastos.</p>
- <button class="btn" style="margin-top:12px" onclick="abrirPlan()"><i data-i="scale"></i>Calcular próxima compra (con crédito)</button>
 </div>
-<div class="card" id="diaCard" style="display:none">
- <div class="diahead"><button class="btn ghost icon sm" onclick="verDia(-1)" aria-label="Día anterior" id="diaAnt"><i data-i="back"></i></button>
-  <h2 style="margin:0"><i data-i="calendar"></i><span id="diaTit">Hoy</span></h2>
-  <button class="btn ghost icon sm" onclick="verDia(1)" aria-label="Día siguiente" id="diaSig"><i data-i="chevr"></i></button></div>
- <div class="semdet" id="diaDet"></div>
- <div id="diaMovs" class="diamovs"></div>
+<div class="card pleg" id="diaCard" style="display:none">
+ <button class="plh" onclick="plegar('diaCard')"><i data-i="calendar"></i><span><b>Caja del día</b><small id="diaRes"></small></span><i data-i="chev" class="flecha"></i></button>
+ <div class="plc">
+  <div class="diahead"><button class="btn ghost icon sm" onclick="verDia(-1)" aria-label="Día anterior" id="diaAnt"><i data-i="back"></i></button>
+   <b id="diaTit">Hoy</b>
+   <button class="btn ghost icon sm" onclick="verDia(1)" aria-label="Día siguiente" id="diaSig"><i data-i="chevr"></i></button></div>
+  <div class="flujo" id="diaDet"></div>
+  <div id="diaMovs" class="diamovs"></div>
+ </div>
 </div>
-<div class="card" id="semCard" style="display:none">
- <h2><i data-i="calendar"></i>Semana a semana</h2>
- <div class="semleg"><span><i style="background:var(--c-compra)"></i>Compras</span><span><i style="background:var(--c-venta)"></i>Ventas</span></div>
- <div class="sem" id="semBarras"></div>
- <div class="semx" id="semFechas"></div>
- <div class="semdet" id="semDet"></div>
- <p class="help" style="margin:8px 0 0">Tocá una barra para ver esa semana.</p>
+<div class="card pleg" id="movCard">
+ <button class="plh" onclick="plegar('movCard')"><i data-i="list"></i><span><b>Movimientos</b><small id="movRes"></small></span><i data-i="chev" class="flecha"></i></button>
+ <div class="plc">
+<div id="movsLista" class="movs"></div>
+ </div>
 </div>
-<div class="sect"><h2>Movimientos</h2></div>
 <div id="movsLista" class="movs"></div>
 </section>
 
@@ -635,7 +654,7 @@
   </div>
   <label class="field" style="margin-top:10px"><span>Nota</span><input id="meNota"></label>
   <div id="meDevBox" style="margin-top:12px;display:none"><span class="help" style="display:block;margin-bottom:6px">¿Qué fue esta salida de plata?</span>
-   <div class="seg"><button data-me="retiro" onclick="meQue('retiro')">Saqué ganancia</button><button data-me="gasto" onclick="meQue('gasto')">Gasto</button><button data-me="capital" onclick="meQue('capital')">Devolví capital</button></div></div>
+   <div class="seg" style="grid-template-columns:1fr 1fr"><button data-me="retiro" onclick="meQue('retiro')">Saqué de la ganancia</button><button data-me="capital" onclick="meQue('capital')">Devolví capital</button></div></div>
  </div>
  <div class="df"><button class="btn ghost" onclick="$('movDlg').close()">Cancelar</button><button class="btn" onclick="guardarMovEdit()"><i data-i="check"></i>Guardar</button></div>
 </dialog>
@@ -646,21 +665,14 @@
  <div class="db"><div id="ganLista" class="movs"></div></div>
 </dialog>
 
-<!-- CAJA: GASTO -->
-<dialog id="gastoDlg" class="sheet">
- <div class="dh"><h2>Anotar gasto</h2><button class="btn ghost icon" onclick="$('gastoDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
+<!-- CAJA: GNC -->
+<dialog id="gncDlg" class="sheet">
+ <div class="dh"><h2>Anotar GNC</h2><button class="btn ghost icon" onclick="$('gncDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
  <div class="db">
-  <p class="help" style="margin:12px 0 8px">Lo que gastás para trabajar. Se descuenta de la ganancia y entra en la utilidad neta.</p>
-  <div class="seg seg2" id="gaTipos">
-   <button data-ga="GNC" onclick="tipoGasto('GNC')">GNC</button>
-   <button data-ga="Comida" onclick="tipoGasto('Comida')">Comida</button>
-   <button data-ga="Interés crédito" onclick="tipoGasto('Interés crédito')">Interés crédito</button>
-   <button data-ga="Otro" onclick="tipoGasto('Otro')">Otro</button>
-  </div>
-  <label class="field" style="margin-top:12px"><span>Monto ($)</span><input id="gaMonto" type="text" inputmode="numeric" placeholder="Ej: 11.000"></label>
-  <label class="field" style="margin-top:10px"><span>Nota (opcional)</span><input id="gaNota" placeholder="Ej: cosas para Fede"></label>
+  <p class="help" style="margin:12px 0 8px">Se resta de la ganancia, como cuando sacás plata.</p>
+  <label class="field"><span>Monto ($)</span><input id="gncMonto" type="text" inputmode="numeric" placeholder="Ej: 11.000"></label>
  </div>
- <div class="df"><button class="btn ghost" onclick="$('gastoDlg').close()">Cancelar</button><button class="btn" onclick="guardarGasto()"><i data-i="check"></i>Guardar</button></div>
+ <div class="df"><button class="btn ghost" onclick="$('gncDlg').close()">Cancelar</button><button class="btn" onclick="guardarGnc()"><i data-i="check"></i>Guardar</button></div>
 </dialog>
 
 <!-- CAJA: CALCULAR PRÓXIMA COMPRA -->
@@ -672,7 +684,10 @@
    <label class="field"><span>Plata para comprar ($)</span><input id="plMontoC" type="text" inputmode="numeric"></label>
    <label class="field"><span>Interés del crédito ($)</span><input id="plInteres" type="text" inputmode="numeric" placeholder="0 si es tuya"></label>
   </div>
-  <p class="help" style="margin:4px 0 0">Mercado Pago, $125.000: 7 días $5.772 · 14 días $11.545 · 21 días $17.318 · 28 días $23.089.</p>
+  <span class="help" style="display:block;margin:10px 0 6px">Crédito de Mercado Pago: ¿en cuántos días lo devolvés?</span>
+  <div class="seg" style="grid-template-columns:repeat(5,1fr)">
+   <button data-pd="0" onclick="planDias(0)">Sin crédito</button><button data-pd="7" onclick="planDias(7)">7 días</button><button data-pd="14" onclick="planDias(14)">14 días</button><button data-pd="21" onclick="planDias(21)">21 días</button><button data-pd="28" onclick="planDias(28)">28 días</button>
+  </div>
   <div class="grid2" style="margin-top:10px">
    <label class="field"><span>Gastos fijos ($)</span><input id="plFijos" type="text" inputmode="numeric" placeholder="GNC"></label>
    <label class="field"><span>Otros gastos ($)</span><input id="plVar" type="text" inputmode="numeric" placeholder="Comida, etc."></label>
@@ -720,7 +735,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-10-d";
+var VERSION="2026-12-10-h";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -861,6 +876,7 @@ const ICONOS = {
   lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   back:'<path d="m15 6-6 6 6 6"/>',
   minus:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+  fuel:'<path d="M3 22V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v17M2 22h13M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M6 8h5"/>',
   chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   scale:'<path d="M12 3v18M5 21h14M6 7h12M6 7l-3 7a3 3 0 0 0 6 0L6 7zM18 7l-3 7a3 3 0 0 0 6 0l-3-7z"/>',
   edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
@@ -1650,7 +1666,7 @@ function pintarCaja(){
       + `<div class="${ganLibre < 0 ? "neg" : "gan"}"><small>Es ganancia</small><b>${conSigno(ganLibre)}</b><span>${ganLibre < 0 ? "Gastaste de más: es del capital" : "Lo podés gastar"}</span></div></div>`
       + (c.enMonedas > 0 ? `<div class="cjnota">Además tenés <b style="font-size:inherit;color:inherit">${pesos(c.enMonedas)}</b> en monedas sin vender (≈ ${kg(c.stock)}).</div>` : "")
     : `<div class="cjnota">Tocá "Poner / sacar plata" para cargar con cuánto arrancás.</div>`;
-  pintarDia(); pintarNumeros(); pintarSemanas();
+  pintarDia(); pintarNumeros(); aplicarPliegues();
   if ($("ganDlg").open) pintarGanancias();
   $("cjGan").innerHTML = `<span class="${c.ganancia < 0 ? "pierde" : "gana"}">${conSigno(c.ganancia)}</span>`;
   $("cjStock").textContent = kg(c.stock);
@@ -1727,15 +1743,19 @@ window.guardarPlata = () => {
 const TIPOS = {capital: "Puse capital", retiro: "Saqué ganancia", ajuste: "Corrección", compra: "Compra", venta: "Venta", gasto: "Gasto"};
 const nombreMov = m => m.tipo === "capital" && (+m.monto || 0) < 0 ? "Devolví capital" : (TIPOS[m.tipo] || m.tipo);
 
+let movsVer = 10;
+window.masMovs = () => { movsVer += 10; pintarMovs(); };
 function pintarMovs(){
   const lista = movs.slice().sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
-  $("movsLista").innerHTML = lista.length ? lista.map(m => {
+  $("movRes").textContent = lista.length ? `${lista.length} en total · los más nuevos arriba` : "Todavía no hay";
+  $("movsLista").innerHTML = lista.length ? lista.slice(0, movsVer).map(m => {
     const f = new Date(m.creado), cuando = isNaN(f) ? "" : f.toLocaleDateString("es-AR", {day: "numeric", month: "numeric"}) + " " + f.toLocaleTimeString("es-AR", {hour: "2-digit", minute: "2-digit"});
     const kgs = (+m.kilos || 0) + (+m.kilos_plat || 0);
     return `<div class="mov"><div><b>${esc(nombreMov(m))}${m.detalle && m.detalle !== nombreMov(m) ? " · " + esc(m.detalle) : ""}</b><small>${cuando}${kgs ? " · ≈ " + kg(kgs) : ""}</small></div>
       <span class="m ${m.monto < 0 ? "pierde" : "gana"}">${m.monto < 0 ? "−" : "+"}${pesos(Math.abs(Math.round(+m.monto || 0)))}</span>
       <span class="acc"><button class="btn ghost icon sm" onclick="editarMov('${esc(m.id)}')" aria-label="Editar">${ico("edit")}</button><button class="btn danger icon sm" onclick="borrarMov('${esc(m.id)}')" aria-label="Borrar">${ico("trash")}</button></span></div>`;
-  }).join("") + `<p class="help" style="margin:4px 0 0">Las compras se anotan solas al marcar Retirado. Si te equivocaste, editalas o borralas acá.</p>`
+  }).join("") + (lista.length > movsVer ? `<button class="btn ghost sm masmovs" onclick="masMovs()">Ver ${Math.min(10, lista.length - movsVer)} más</button>` : "")
+    + `<p class="help" style="margin:4px 0 0">Las compras se anotan solas al marcar Retirado. Si te equivocaste, editalas o borralas acá.</p>`
     : `<div class="card vacia">Todavía no hay movimientos.</div>`;
 }
 // Historial de ventas con lo que costó y lo que ganaste en cada una (se pueden editar)
@@ -1757,67 +1777,95 @@ window.abrirGanancias = () => { pintarGanancias(); abrirDlg($("ganDlg")); };
 // Semana a semana: compras y ventas de las últimas 8 semanas (de lunes a domingo)
 let semSel = null;
 const lunesDe = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-// ---------- Gastos (GNC, comida, interés del crédito…) ----------
-let tipoGa = "GNC";
-window.tipoGasto = t => { tipoGa = t; document.querySelectorAll("[data-ga]").forEach(b => b.classList.toggle("on", b.dataset.ga === t)); };
-window.abrirGasto = () => { $("gaMonto").value = ""; $("gaNota").value = ""; tipoGasto("GNC"); abrirDlg($("gastoDlg")); };
-window.guardarGasto = () => {
-  const m = num($("gaMonto").value), nota = $("gaNota").value.trim();
-  if (!m) return toast("Poné el monto", "err");
-  agregarMov({tipo: "gasto", monto: -m, detalle: tipoGa === "Otro" ? (nota || "Otro") : tipoGa + (nota ? " · " + nota : "")});
-  $("gastoDlg").close(); hecho(); toast("Gasto anotado");
-};
 // ---------- Números del negocio: utilidad bruta y neta, mark up y punto de equilibrio ----------
 let numPer = "semana";
 window.numPeriodo = p => { numPer = p; pintarNumeros(); };
+// Secciones que se abren y se cierran (cortina); se recuerda cuáles dejaste abiertas
+const abiertas = () => LS.get("abiertas", []);
+window.plegar = id => { const a = abiertas(), i = a.indexOf(id); i < 0 ? a.push(id) : a.splice(i, 1); LS.set("abiertas", a); aplicarPliegues(); };
+function aplicarPliegues(){ const a = abiertas(); ["numCard", "diaCard", "movCard"].forEach(id => $(id) && $(id).classList.toggle("abierta", a.includes(id))); }
+// Utilidad, gastos, mark up y punto de equilibrio entre dos fechas
+function resultados(desde, hasta, c){
+  let ventas = 0, costo = 0, kgV = 0, gastos = 0, compras = 0, kgC = 0;
+  movs.forEach(m => {
+    const d = new Date(m.creado); if (isNaN(d) || d < desde || d >= hasta) return;
+    const kgs = (+m.kilos || 0) + (+m.kilos_plat || 0);
+    if (m.tipo === "venta"){ ventas += +m.monto || 0; costo += c.costos[m.id] || 0; kgV += kgs; }
+    if (m.tipo === "compra"){ compras += -(+m.monto || 0); kgC += kgs; }
+    if (m.tipo === "retiro" || m.tipo === "gasto") gastos += -(+m.monto || 0);
+  });
+  return {ventas, costo, kgV, gastos, compras, kgC, bruta: ventas - costo, neta: ventas - costo - gastos};
+}
+function semanasCaja(c){
+  const hoy = lunesDe(new Date()), sem = [];
+  for (let i = 7; i >= 0; i--){ const d = new Date(hoy); d.setDate(d.getDate() - 7 * i); const h = new Date(d); h.setDate(h.getDate() + 7); sem.push(Object.assign({ini: d, fin: h}, resultados(d, h, c))); }
+  return sem;
+}
 function pintarNumeros(){
   if (!$("numCard")) return;
-  const hay = movs.some(m => m.tipo === "venta" || m.tipo === "gasto");
+  const hay = movs.some(m => m.tipo === "venta" || m.tipo === "compra");
   $("numCard").style.display = hay ? "block" : "none"; if (!hay) return;
   document.querySelectorAll("[data-np]").forEach(b => b.classList.toggle("on", b.dataset.np === numPer));
-  const c = calcCaja(), hoy = new Date();
-  const desde = numPer === "semana" ? lunesDe(hoy) : numPer === "mes" ? new Date(hoy.getFullYear(), hoy.getMonth(), 1) : new Date(0);
-  let ventas = 0, costo = 0, kgV = 0; const gastos = {};
-  movs.forEach(m => {
-    const d = new Date(m.creado); if (isNaN(d) || d < desde) return;
-    if (m.tipo === "venta"){ ventas += +m.monto || 0; costo += c.costos[m.id] || 0; kgV += (+m.kilos || 0) + (+m.kilos_plat || 0); }
-    if (m.tipo === "gasto"){ let k = String(m.detalle || "Otro").split(" · ")[0].trim(); k = k.charAt(0).toUpperCase() + k.slice(1).toLowerCase(); if (k === "Gnc") k = "GNC"; gastos[k] = (gastos[k] || 0) - (+m.monto || 0); }
-  });
-  const totG = Object.values(gastos).reduce((a, b) => a + b, 0), bruta = ventas - costo, neta = bruta - totG;
+  const c = calcCaja(), hoy = new Date(), sem = semanasCaja(c), ult = sem.length - 1;
+  if (semSel === null || semSel > ult) semSel = ult;
+  const esta = sem[ult];
+  $("numRes").textContent = `Esta semana: ${esta.ventas ? "ganaste " + conSigno(esta.neta) + " limpio" : "sin ventas todavía"}`;
+  // Barras de las últimas 8 semanas (solo en "Por semana")
+  $("numSem").style.display = numPer === "semana" ? "block" : "none";
+  const max = Math.max(1, ...sem.map(s => Math.max(s.compras, s.ventas)));
+  const alto = v => v > 0 ? `max(3px,${(v / max * 100).toFixed(1)}%)` : "0";
+  $("semBarras").innerHTML = sem.map((s, i) => `<button class="${i === semSel ? "on" : ""}" onclick="verSemana(${i})" aria-label="Semana del ${fechaCorta(s.ini)}"><span class="bc" style="height:${alto(s.compras)}"></span><span class="bv" style="height:${alto(s.ventas)}"></span></button>`).join("");
+  $("semFechas").innerHTML = sem.map((s, i) => `<span${i === semSel ? ' style="color:var(--ink)"' : ""}>${fechaCorta(s.ini)}</span>`).join("");
+  let x, titulo;
+  if (numPer === "semana"){ x = sem[semSel]; const f = new Date(x.fin); f.setDate(f.getDate() - 1); titulo = semSel === ult ? "Esta semana" : `Semana del ${fechaCorta(x.ini)} al ${fechaCorta(f)}`; }
+  else if (numPer === "mes"){ x = resultados(new Date(hoy.getFullYear(), hoy.getMonth(), 1), new Date(8.64e15), c); titulo = "Este mes"; }
+  else { x = resultados(new Date(0), new Date(8.64e15), c); titulo = "Desde que empezaste"; }
   const r = (t, v, cl) => `<div${cl ? ` class="${cl}"` : ""}><span>${t}</span><b>${v}</b></div>`;
-  const pct = n => isFinite(n) ? Math.round(n * 100) + "%" : "—";
-  const ganKg = kgV ? bruta / kgV : 0;
-  $("numDet").innerHTML = !ventas && !totG ? `<div><span>Sin ventas ni gastos en este período.</span></div>` :
-    r(`Vendiste${kgV ? " " + kg(kgV) : ""}`, pesos(Math.round(ventas)))
-    + r("Costo de las monedas", "− " + pesos(Math.round(costo)))
-    + r("Utilidad bruta", `<span class="${bruta < 0 ? "pierde" : "gana"}">${conSigno(bruta)}</span>`, "tot")
-    + Object.entries(gastos).map(([k, v]) => r("Gasto: " + esc(k), "− " + pesos(Math.round(v)))).join("")
-    + r("Utilidad neta", `<span class="${neta < 0 ? "pierde" : "gana"}">${conSigno(neta)}</span>`, "tot")
-    + (costo ? r("Mark up", pct(bruta / costo)) : "")
-    + (ventas ? r("De cada $100 vendidos ganás", pesos(Math.round(neta / ventas * 100))) : "")
-    + (ganKg > 0 ? r("Ganancia por kilo", pesos(Math.round(ganKg))) : "")
-    + (ganKg > 0 && totG ? r("Punto de equilibrio", kg(totG / ganKg)) : "");
+  const ganKg = x.kgV ? x.bruta / x.kgV : 0;
+  $("numDet").innerHTML = `<div><b>${titulo}</b></div>`
+    + (x.compras ? r(`<i class="sw" style="background:var(--c-compra)"></i>Compraste${x.kgC ? " ≈ " + kg(x.kgC) : ""}`, pesos(Math.round(x.compras))) : "")
+    + (!x.ventas && !x.gastos ? `<div><span>Sin ventas en este período.</span></div>` :
+      r(`<i class="sw" style="background:var(--c-venta)"></i>Vendiste${x.kgV ? " " + kg(x.kgV) : ""}`, pesos(Math.round(x.ventas)))
+      + r("Costo de lo vendido", "− " + pesos(Math.round(x.costo)))
+      + r("Utilidad bruta", `<span class="${x.bruta < 0 ? "pierde" : "gana"}">${conSigno(x.bruta)}</span>`, "tot")
+      + (x.gastos ? r("Lo que sacaste (gastos)", "− " + pesos(Math.round(x.gastos))) : "")
+      + r("Utilidad neta", `<span class="${x.neta < 0 ? "pierde" : "gana"}">${conSigno(x.neta)}</span>`, "tot")
+      + (x.costo ? r("Mark up", Math.round(x.bruta / x.costo * 100) + "%") : "")
+      + (ganKg > 0 ? r("Ganancia por kilo", pesos(Math.round(ganKg))) : "")
+      + (ganKg > 0 && x.gastos ? r("Punto de equilibrio", kg(x.gastos / ganKg)) : ""));
 }
+window.verSemana = i => { semSel = i; pintarNumeros(); };
 // ---------- Calcular próxima compra (por ejemplo con el crédito de Mercado Pago) ----------
+// Interés de Mercado Pago por cada $125.000 según los días (si pedís otro monto, se calcula en proporción)
+const MP_INTERES = {7: 5772.37, 14: 11544.73, 21: 17317.80, 28: 23089.45};
+let plDias = 7;
+window.planDias = d => {
+  plDias = d; document.querySelectorAll("[data-pd]").forEach(b => b.classList.toggle("on", +b.dataset.pd === d));
+  const monto = num($("plMontoC").value) || 0;
+  $("plInteres").value = d ? Math.round(monto * MP_INTERES[d] / 125000).toLocaleString("es-AR") : "";
+  plan();
+};
 function plan(){
   const monto = num($("plMontoC").value), interes = num($("plInteres").value) || 0, fijos = num($("plFijos").value) || 0, varios = num($("plVar").value) || 0;
   const ck = num($("plCompraKg").value), vk = num($("plVentaKg").value);
-  LS.set("plan", {monto, interes, fijos, varios});
+  LS.set("plan", {monto, interes, fijos, varios, dias: plDias});
   if (!monto || !ck || !vk){ $("plRes").innerHTML = `<div><span>Completá la plata y los precios del kilo.</span></div>`; return; }
   const kilos = monto / ck, venta = kilos * vk, bruta = venta - monto, gastos = interes + fijos + varios, neta = bruta - gastos;
   const r = (t, v, cl) => `<div${cl ? ` class="${cl}"` : ""}><span>${t}</span><b>${v}</b></div>`;
+  // Como la plata se mueve de verdad: vendés, devolvés el crédito con su interés, pagás los gastos y te queda limpio
   $("plRes").innerHTML = r("Comprás", "≈ " + kg(kilos)) + r("Los vendés a", pesos(Math.round(venta)))
-    + r("Utilidad bruta", `<span class="gana">${conSigno(bruta)}</span>`, "tot")
+    + r(interes ? "− Devolvés el crédito" : "− Recuperás tu capital", "− " + pesos(Math.round(monto)))
     + (interes ? r("− Interés del crédito", "− " + pesos(Math.round(interes))) : "")
     + (fijos ? r("− Gastos fijos", "− " + pesos(Math.round(fijos))) : "")
     + (varios ? r("− Otros gastos", "− " + pesos(Math.round(varios))) : "")
-    + r("Utilidad neta", `<span class="${neta < 0 ? "pierde" : "gana"}">${conSigno(neta)}</span>`, "tot")
+    + r("Te queda limpio (utilidad neta)", `<span class="${neta < 0 ? "pierde" : "gana"}">${conSigno(neta)}</span>`, "tot")
+    + r("Utilidad bruta (venta − monedas)", conSigno(bruta))
     + r("Mark up", Math.round((vk / ck - 1) * 100) + "%")
     + (gastos ? r("Punto de equilibrio", kg(gastos / (vk - ck))) : "")
     + r("Precio mínimo de venta", pesos(Math.ceil((monto + gastos) / kilos)) + " el kilo");
 }
 window.abrirPlan = () => {
-  const p = LS.get("plan", null) || {monto: 125000, interes: 5772, fijos: 11000, varios: 0};
+  const p = Object.assign({monto: 125000, interes: 5772, fijos: 11000, varios: 0, dias: 7}, LS.get("plan", null) || {});
   // Precio de compra: promedio de tus compras de los últimos 30 días (si no hay, el de Configuración)
   const hace = Date.now() - 30 * 864e5, comp = movs.filter(m => m.tipo === "compra" && new Date(m.creado) >= hace);
   const kgC = comp.reduce((a, m) => a + (+m.kilos || 0) + (+m.kilos_plat || 0), 0), pagC = comp.reduce((a, m) => a - (+m.monto || 0), 0);
@@ -1827,9 +1875,20 @@ window.abrirPlan = () => {
   const f = n => n ? Number(n).toLocaleString("es-AR") : "";
   $("plMontoC").value = f(p.monto); $("plInteres").value = f(p.interes); $("plFijos").value = f(p.fijos); $("plVar").value = f(p.varios);
   $("plCompraKg").value = f(ck); $("plVentaKg").value = f(vk);
-  plan(); abrirDlg($("planDlg"));
+  planDias(p.dias); abrirDlg($("planDlg"));
 };
-["plMontoC", "plInteres", "plFijos", "plVar", "plCompraKg", "plVentaKg"].forEach(i => $(i).addEventListener("input", plan));
+["plInteres", "plFijos", "plVar", "plCompraKg", "plVentaKg"].forEach(i => $(i).addEventListener("input", plan));
+$("plMontoC").addEventListener("input", () => planDias(plDias));   // al cambiar la plata, el interés se recalcula con los días elegidos
+// GNC: atajo para sacar de la ganancia lo de la carga (sale como "Saqué ganancia · GNC")
+window.abrirGnc = () => {
+  const ult = movs.filter(m => m.tipo === "retiro" && /^gnc/i.test(m.detalle || "")).sort((a, b) => String(b.creado).localeCompare(String(a.creado)))[0];
+  $("gncMonto").value = ult ? Math.abs(Math.round(+ult.monto || 0)).toLocaleString("es-AR") : "";
+  abrirDlg($("gncDlg"));
+};
+window.guardarGnc = () => {
+  const m = num($("gncMonto").value); if (!m) return toast("Poné el monto", "err");
+  agregarMov({tipo: "retiro", monto: -m, detalle: "GNC"}); $("gncDlg").close(); hecho(); toast("GNC anotado");
+};
 // Caja día por día: con cuánto arrancó el día, qué entró y salió, y con cuánto terminó
 let diaSel = null;
 const diaDe = d => { const x = new Date(d); return isNaN(x) ? "" : `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
@@ -1858,50 +1917,16 @@ function pintarDia(){
   const fin = antes + delDia.reduce((s, m) => s + (+m.monto || 0), 0);
   const f = new Date(diaSel + "T12:00:00");
   $("diaTit").textContent = diaSel === hoy ? "Hoy" : f.toLocaleDateString("es-AR", {weekday: "long", day: "numeric", month: "numeric"});
-  const r = (txt, v, cl) => `<div${cl ? ` class="${cl}"` : ""}><span>${txt}</span><b>${v}</b></div>`;
-  $("diaDet").innerHTML = r("Arrancaste el día con", conSigno(antes))
-    + (t.pongo ? r("Pusiste capital", "+ " + pesos(Math.round(t.pongo))) : "")
-    + (t.vendo ? r(`Vendiste${t.kgV ? " " + kg(t.kgV) : ""}`, "+ " + pesos(Math.round(t.vendo))) : "")
-    + (t.compro ? r(`Compraste${t.kgC ? " ≈ " + kg(t.kgC) : ""}`, "− " + pesos(Math.round(t.compro))) : "")
-    + (t.devuelvo ? r("Devolviste capital", "− " + pesos(Math.round(t.devuelvo))) : "")
-    + (t.gasto ? r("Gastos", "− " + pesos(Math.round(t.gasto))) : "")
-    + (t.saco ? r("Sacaste de la ganancia", "− " + pesos(Math.round(t.saco))) : "")
-    + (t.ajuste ? r("Corrección", conSigno(t.ajuste)) : "")
-    + (!delDia.length ? `<div><span>Sin movimientos este día.</span></div>` : "")
-    + r(diaSel === hoy ? "Tenés ahora" : "Terminaste el día con", conSigno(fin), "tot")
-    + (t.vendo ? r("Ganancia de lo vendido este día", `<span class="${t.gan < 0 ? "pierde" : "gana"}">${conSigno(t.gan)}</span>`) : "");
-  $("diaMovs").innerHTML = delDia.map(m => `<div><span>${esc(nombreMov(m))}${m.detalle && m.detalle !== nombreMov(m) ? " · " + esc(m.detalle) : ""}</span><span>${(+m.monto || 0) < 0 ? "−" : "+"}${pesos(Math.abs(Math.round(+m.monto || 0)))}</span></div>`).join("");
+  $("diaRes").textContent = diaSel === hoy ? `Hoy: ${delDia.length} movimiento${delDia.length === 1 ? "" : "s"}, tenés ${conSigno(fin)}` : `Viendo el ${fechaCorta(f)}`;
+  $("diaDet").innerHTML = `<span>Arrancó con<b>${conSigno(antes)}</b></span><span>→</span><span>${diaSel === hoy ? "Tenés ahora" : "Terminó con"}<b>${conSigno(fin)}</b></span>`;
+  $("diaMovs").innerHTML = delDia.length ? delDia.map(m => `<div><span>${esc(nombreMov(m))}${m.detalle && m.detalle !== nombreMov(m) ? " · " + esc(m.detalle) : ""}</span><span class="${(+m.monto || 0) < 0 ? "pierde" : "gana"}">${(+m.monto || 0) < 0 ? "−" : "+"}${pesos(Math.abs(Math.round(+m.monto || 0)))}</span></div>`).join("")
+    : `<div><span>Sin movimientos este día.</span></div>`;
 }
 window.verDia = paso => {
   const hoy = diaDe(new Date());
   const dias = [...new Set(movs.map(m => diaDe(m.creado)).filter(Boolean).concat(hoy))].sort();
   const i = dias.indexOf(diaSel) + paso; if (i >= 0 && i < dias.length){ diaSel = dias[i]; pintarDia(); }
 };
-function pintarSemanas(){
-  if (!$("semCard")) return;
-  const hay = movs.some(m => m.tipo === "compra" || m.tipo === "venta");
-  $("semCard").style.display = hay ? "block" : "none"; if (!hay) return;
-  const c = calcCaja(), hoy = lunesDe(new Date()), sem = [];
-  for (let i = 7; i >= 0; i--){ const d = new Date(hoy); d.setDate(d.getDate() - 7 * i); sem.push({ini: d, compras: 0, ventas: 0, kgC: 0, kgV: 0, gan: 0}); }
-  movs.forEach(m => {
-    const d = new Date(m.creado); if (isNaN(d)) return;
-    const s = sem.find(x => x.ini.getTime() === lunesDe(d).getTime()); if (!s) return;
-    const kgs = (+m.kilos || 0) + (+m.kilos_plat || 0);
-    if (m.tipo === "compra"){ s.compras += -(+m.monto || 0); s.kgC += kgs; }
-    if (m.tipo === "venta"){ s.ventas += +m.monto || 0; s.kgV += kgs; s.gan += (+m.monto || 0) - (c.costos[m.id] || 0); }
-  });
-  const max = Math.max(1, ...sem.map(s => Math.max(s.compras, s.ventas)));
-  if (semSel === null || semSel >= sem.length) semSel = sem.length - 1;
-  const alto = v => v > 0 ? `max(3px,${(v / max * 100).toFixed(1)}%)` : "0";
-  $("semBarras").innerHTML = sem.map((s, i) => `<button class="${i === semSel ? "on" : ""}" onclick="verSemana(${i})" aria-label="Semana del ${fechaCorta(s.ini)}"><span class="bc" style="height:${alto(s.compras)}"></span><span class="bv" style="height:${alto(s.ventas)}"></span></button>`).join("");
-  $("semFechas").innerHTML = sem.map((s, i) => `<span${i === semSel ? ' style="color:var(--ink)"' : ""}>${fechaCorta(s.ini)}</span>`).join("");
-  const s = sem[semSel], fin = new Date(s.ini); fin.setDate(fin.getDate() + 6);
-  $("semDet").innerHTML = `<div><b>${semSel === sem.length - 1 ? "Esta semana" : `Semana del ${fechaCorta(s.ini)} al ${fechaCorta(fin)}`}</b></div>
-    <div><span><i class="sw" style="background:var(--c-compra)"></i>Compraste${s.kgC ? " ≈ " + kg(s.kgC) : ""}</span><b>${pesos(Math.round(s.compras))}</b></div>
-    <div><span><i class="sw" style="background:var(--c-venta)"></i>Vendiste${s.kgV ? " " + kg(s.kgV) : ""}</span><b>${pesos(Math.round(s.ventas))}</b></div>
-    <div><span>Ganancia de lo vendido</span><b class="${s.gan < 0 ? "pierde" : "gana"}">${conSigno(s.gan)}</b></div>`;
-}
-window.verSemana = i => { semSel = i; pintarSemanas(); };
 // ---------- Avisos: numerito en el logo cuando alguien se anota con el link ----------
 // La app se anota (push) y guarda el aparato en push_subs; la función "avisar" de Supabase manda el aviso (supabase/avisos.sql).
 const FN_AVISAR = "https://zwzptyzkugdtldfkzmmf.supabase.co/functions/v1/avisar";
