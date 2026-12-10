@@ -190,6 +190,14 @@
  .cajatop small{display:block;color:var(--ok-ink);font-weight:650}
  .cajatop b{font-size:28px;color:var(--ok-ink);letter-spacing:-.02em}
  #cjDet{color:var(--muted) !important;font-weight:500 !important;margin-top:2px}
+ .partes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+ .partes div{background:var(--card);border-radius:12px;padding:10px 12px}
+ .partes small{color:var(--muted) !important;font-weight:600 !important;font-size:13px}
+ .partes b{display:block;font-size:21px !important;color:var(--ink) !important;margin:2px 0}
+ .partes .gan b{color:var(--ok-ink) !important}
+ .partes .neg b{color:var(--danger) !important}
+ .partes span{font-size:12.5px;color:var(--muted)}
+ .cjnota{font-size:13.5px;color:var(--ink);margin-top:8px}
  .desg{display:grid;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(21,128,61,.18)}
  .desg div{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink)}
  .desg div span:last-child{font-weight:700;white-space:nowrap}
@@ -372,9 +380,9 @@
 <div class="card caja">
  <h2><i data-i="wallet"></i>Caja</h2>
  <p class="help aviso" id="cajaAviso" style="display:none;margin:0 0 10px"></p>
- <div class="cajatop"><small>Plata que tenés</small><b id="cjPlata">$0</b><small id="cjDet"></small></div>
+ <div class="cajatop"><small>Plata en la mano</small><b id="cjPlata">$0</b><div id="cjDet"></div></div>
  <div class="stats" style="margin:12px 0">
-  <button class="stat" onclick="abrirGanancias()"><small>Ganancia de lo vendido</small><b id="cjGan">$0</b><span class="ver">Ver ventas<i data-i="chevr"></i></span></button>
+  <button class="stat" onclick="abrirGanancias()"><small>Ganado en total</small><b id="cjGan">$0</b><span class="ver">Ver ventas<i data-i="chevr"></i></span></button>
   <div class="stat"><small>Kilos sin vender</small><b id="cjStock">0 kg</b></div>
  </div>
  <div class="grid2"><button class="btn" onclick="abrirVenta()">Registrar venta</button><button class="btn ghost" onclick="abrirPlata()">Poner / sacar plata</button></div>
@@ -659,7 +667,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-10-a";
+var VERSION="2026-12-10-b";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1579,13 +1587,13 @@ function pintarCaja(){
   pintarMovs();
   const c = calcCaja();
   $("cjPlata").textContent = conSigno(c.plata);
-  const fila = (t, v, cl) => `<div${cl ? ` class="${cl}"` : ""}><span>${t}</span><span>${v}</span></div>`;
+  // La plata en la mano se parte en dos: lo que es capital y lo que es ganancia (lo que podés gastar)
+  const ganLibre = Math.round(c.ganancia - c.saque), capMano = Math.round(c.plata - ganLibre);
   $("cjDet").innerHTML = movs.length
-    ? `<div class="desg">${fila(c.devolvi ? `Capital (pusiste ${pesos(Math.round(c.puse + c.devolvi))}, devolviste ${pesos(Math.round(c.devolvi))})` : "Capital que pusiste", conSigno(c.puse))}${fila("Ganancia", c.ganancia < 0 ? "− " + pesos(-c.ganancia) : "+ " + pesos(c.ganancia))}`
-      + (c.saque ? fila("Sacaste de la ganancia", "− " + pesos(Math.round(c.saque))) : "")
-      + (c.enMonedas ? fila("En monedas sin vender", "− " + pesos(c.enMonedas)) : "")
-      + (c.puse > 0 ? fila("Sin tocar el capital podés usar", conSigno(Math.max(0, c.plata - c.puse)), "tot") : "") + `</div>`
-    : "Tocá \"Poner / sacar plata\" para cargar con cuánto arrancás.";
+    ? `<div class="partes"><div><small>Es capital</small><b>${conSigno(capMano)}</b><span>Para seguir comprando</span></div>`
+      + `<div class="${ganLibre < 0 ? "neg" : "gan"}"><small>Es ganancia</small><b>${conSigno(ganLibre)}</b><span>${ganLibre < 0 ? "Gastaste de más: es del capital" : "Lo podés gastar"}</span></div></div>`
+      + (c.enMonedas > 0 ? `<div class="cjnota">Además tenés <b style="font-size:inherit;color:inherit">${pesos(c.enMonedas)}</b> en monedas sin vender (≈ ${kg(c.stock)}).</div>` : "")
+    : `<div class="cjnota">Tocá "Poner / sacar plata" para cargar con cuánto arrancás.</div>`;
   pintarDia(); pintarSemanas();
   if ($("ganDlg").open) pintarGanancias();
   $("cjGan").innerHTML = `<span class="${c.ganancia < 0 ? "pierde" : "gana"}">${conSigno(c.ganancia)}</span>`;
