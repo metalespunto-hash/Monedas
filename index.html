@@ -396,6 +396,7 @@
   <button data-np="todo" onclick="numPeriodo('todo')">Todo</button>
  </div>
  <div class="semdet" id="numDet"></div>
+ <p class="help" style="margin:8px 0 0">Utilidad neta: lo que ganaste después de los gastos. Mark up: cuánto le sumás a lo que pagás. Punto de equilibrio: los kilos que tenés que vender para cubrir los gastos.</p>
  <button class="btn" style="margin-top:12px" onclick="abrirPlan()"><i data-i="scale"></i>Calcular próxima compra (con crédito)</button>
 </div>
 <div class="card" id="diaCard" style="display:none">
@@ -719,7 +720,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-10-c";
+var VERSION="2026-12-10-d";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1788,14 +1789,14 @@ function pintarNumeros(){
   const ganKg = kgV ? bruta / kgV : 0;
   $("numDet").innerHTML = !ventas && !totG ? `<div><span>Sin ventas ni gastos en este período.</span></div>` :
     r(`Vendiste${kgV ? " " + kg(kgV) : ""}`, pesos(Math.round(ventas)))
-    + r("Lo que te costaron esas monedas", "− " + pesos(Math.round(costo)))
+    + r("Costo de las monedas", "− " + pesos(Math.round(costo)))
     + r("Utilidad bruta", `<span class="${bruta < 0 ? "pierde" : "gana"}">${conSigno(bruta)}</span>`, "tot")
     + Object.entries(gastos).map(([k, v]) => r("Gasto: " + esc(k), "− " + pesos(Math.round(v)))).join("")
-    + r("Utilidad neta (lo que de verdad ganaste)", `<span class="${neta < 0 ? "pierde" : "gana"}">${conSigno(neta)}</span>`, "tot")
-    + (costo ? r("Mark up (cuánto le sumás a lo que pagás)", pct(bruta / costo)) : "")
-    + (ventas ? r("De cada $100 que vendés te quedan", pesos(Math.round(neta / ventas * 100))) : "")
-    + (ganKg > 0 ? r("Ganás por kilo (antes de gastos)", pesos(Math.round(ganKg))) : "")
-    + (ganKg > 0 && totG ? r("Punto de equilibrio", `${kg(totG / ganKg)} para cubrir los gastos`) : "");
+    + r("Utilidad neta", `<span class="${neta < 0 ? "pierde" : "gana"}">${conSigno(neta)}</span>`, "tot")
+    + (costo ? r("Mark up", pct(bruta / costo)) : "")
+    + (ventas ? r("De cada $100 vendidos ganás", pesos(Math.round(neta / ventas * 100))) : "")
+    + (ganKg > 0 ? r("Ganancia por kilo", pesos(Math.round(ganKg))) : "")
+    + (ganKg > 0 && totG ? r("Punto de equilibrio", kg(totG / ganKg)) : "");
 }
 // ---------- Calcular próxima compra (por ejemplo con el crédito de Mercado Pago) ----------
 function plan(){
@@ -1810,9 +1811,9 @@ function plan(){
     + (interes ? r("− Interés del crédito", "− " + pesos(Math.round(interes))) : "")
     + (fijos ? r("− Gastos fijos", "− " + pesos(Math.round(fijos))) : "")
     + (varios ? r("− Otros gastos", "− " + pesos(Math.round(varios))) : "")
-    + r("Utilidad neta (te queda)", `<span class="${neta < 0 ? "pierde" : "gana"}">${conSigno(neta)}</span>`, "tot")
+    + r("Utilidad neta", `<span class="${neta < 0 ? "pierde" : "gana"}">${conSigno(neta)}</span>`, "tot")
     + r("Mark up", Math.round((vk / ck - 1) * 100) + "%")
-    + (gastos ? r("Punto de equilibrio", `vendiendo ${kg(gastos / (vk - ck))} cubrís los gastos`) : "")
+    + (gastos ? r("Punto de equilibrio", kg(gastos / (vk - ck))) : "")
     + r("Precio mínimo de venta", pesos(Math.ceil((monto + gastos) / kilos)) + " el kilo");
 }
 window.abrirPlan = () => {
