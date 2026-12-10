@@ -654,7 +654,10 @@
    <label class="field"><span>Plata para comprar ($)</span><input id="plMontoC" type="text" inputmode="numeric"></label>
    <label class="field"><span>Interés del crédito ($)</span><input id="plInteres" type="text" inputmode="numeric" placeholder="0 si es tuya"></label>
   </div>
-  <p class="help" style="margin:4px 0 0">Mercado Pago, $125.000: 7 días $5.772 · 14 días $11.545 · 21 días $17.318 · 28 días $23.089.</p>
+  <span class="help" style="display:block;margin:10px 0 6px">Crédito de Mercado Pago: ¿en cuántos días lo devolvés?</span>
+  <div class="seg" style="grid-template-columns:repeat(5,1fr)">
+   <button data-pd="0" onclick="planDias(0)">Sin crédito</button><button data-pd="7" onclick="planDias(7)">7 días</button><button data-pd="14" onclick="planDias(14)">14 días</button><button data-pd="21" onclick="planDias(21)">21 días</button><button data-pd="28" onclick="planDias(28)">28 días</button>
+  </div>
   <div class="grid2" style="margin-top:10px">
    <label class="field"><span>Gastos fijos ($)</span><input id="plFijos" type="text" inputmode="numeric" placeholder="GNC"></label>
    <label class="field"><span>Otros gastos ($)</span><input id="plVar" type="text" inputmode="numeric" placeholder="Comida, etc."></label>
@@ -702,7 +705,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-10-f";
+var VERSION="2026-12-10-g";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1771,10 +1774,19 @@ function pintarNumeros(){
     + (ganKg > 0 && totG ? r("Punto de equilibrio", kg(totG / ganKg)) : "");
 }
 // ---------- Calcular próxima compra (por ejemplo con el crédito de Mercado Pago) ----------
+// Interés de Mercado Pago por cada $125.000 según los días (si pedís otro monto, se calcula en proporción)
+const MP_INTERES = {7: 5772.37, 14: 11544.73, 21: 17317.80, 28: 23089.45};
+let plDias = 7;
+window.planDias = d => {
+  plDias = d; document.querySelectorAll("[data-pd]").forEach(b => b.classList.toggle("on", +b.dataset.pd === d));
+  const monto = num($("plMontoC").value) || 0;
+  $("plInteres").value = d ? Math.round(monto * MP_INTERES[d] / 125000).toLocaleString("es-AR") : "";
+  plan();
+};
 function plan(){
   const monto = num($("plMontoC").value), interes = num($("plInteres").value) || 0, fijos = num($("plFijos").value) || 0, varios = num($("plVar").value) || 0;
   const ck = num($("plCompraKg").value), vk = num($("plVentaKg").value);
-  LS.set("plan", {monto, interes, fijos, varios});
+  LS.set("plan", {monto, interes, fijos, varios, dias: plDias});
   if (!monto || !ck || !vk){ $("plRes").innerHTML = `<div><span>Completá la plata y los precios del kilo.</span></div>`; return; }
   const kilos = monto / ck, venta = kilos * vk, bruta = venta - monto, gastos = interes + fijos + varios, neta = bruta - gastos;
   const r = (t, v, cl) => `<div${cl ? ` class="${cl}"` : ""}><span>${t}</span><b>${v}</b></div>`;
@@ -1791,7 +1803,7 @@ function plan(){
     + r("Precio mínimo de venta", pesos(Math.ceil((monto + gastos) / kilos)) + " el kilo");
 }
 window.abrirPlan = () => {
-  const p = LS.get("plan", null) || {monto: 125000, interes: 5772, fijos: 11000, varios: 0};
+  const p = Object.assign({monto: 125000, interes: 5772, fijos: 11000, varios: 0, dias: 7}, LS.get("plan", null) || {});
   // Precio de compra: promedio de tus compras de los últimos 30 días (si no hay, el de Configuración)
   const hace = Date.now() - 30 * 864e5, comp = movs.filter(m => m.tipo === "compra" && new Date(m.creado) >= hace);
   const kgC = comp.reduce((a, m) => a + (+m.kilos || 0) + (+m.kilos_plat || 0), 0), pagC = comp.reduce((a, m) => a - (+m.monto || 0), 0);
@@ -1801,9 +1813,10 @@ window.abrirPlan = () => {
   const f = n => n ? Number(n).toLocaleString("es-AR") : "";
   $("plMontoC").value = f(p.monto); $("plInteres").value = f(p.interes); $("plFijos").value = f(p.fijos); $("plVar").value = f(p.varios);
   $("plCompraKg").value = f(ck); $("plVentaKg").value = f(vk);
-  plan(); abrirDlg($("planDlg"));
+  planDias(p.dias); abrirDlg($("planDlg"));
 };
-["plMontoC", "plInteres", "plFijos", "plVar", "plCompraKg", "plVentaKg"].forEach(i => $(i).addEventListener("input", plan));
+["plInteres", "plFijos", "plVar", "plCompraKg", "plVentaKg"].forEach(i => $(i).addEventListener("input", plan));
+$("plMontoC").addEventListener("input", () => planDias(plDias));   // al cambiar la plata, el interés se recalcula con los días elegidos
 // Caja día por día: con cuánto arrancó el día, qué entró y salió, y con cuánto terminó
 let diaSel = null;
 const diaDe = d => { const x = new Date(d); return isNaN(x) ? "" : `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
