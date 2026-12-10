@@ -386,7 +386,6 @@
   <div class="stat"><small>Kilos sin vender</small><b id="cjStock">0 kg</b></div>
  </div>
  <div class="grid2"><button class="btn" onclick="abrirVenta()">Registrar venta</button><button class="btn ghost" onclick="abrirPlata()">Poner / sacar plata</button></div>
- <button class="btn ghost" style="margin-top:10px" onclick="abrirGasto()"><i data-i="minus"></i>Anotar gasto (GNC, comida…)</button>
 </div>
 <div class="card" id="numCard" style="display:none">
  <h2><i data-i="chart"></i>Números del negocio</h2>
@@ -396,7 +395,7 @@
   <button data-np="todo" onclick="numPeriodo('todo')">Todo</button>
  </div>
  <div class="semdet" id="numDet"></div>
- <p class="help" style="margin:8px 0 0">Utilidad neta: lo que ganaste después de los gastos. Mark up: cuánto le sumás a lo que pagás. Punto de equilibrio: los kilos que tenés que vender para cubrir los gastos.</p>
+ <p class="help" style="margin:8px 0 0">Utilidad neta: lo que ganaste menos lo que sacaste de la ganancia (GNC, comida, etc.). Mark up: cuánto le sumás a lo que pagás. Punto de equilibrio: los kilos que tenés que vender para cubrir los gastos.</p>
  <button class="btn" style="margin-top:12px" onclick="abrirPlan()"><i data-i="scale"></i>Calcular próxima compra (con crédito)</button>
 </div>
 <div class="card" id="diaCard" style="display:none">
@@ -635,7 +634,7 @@
   </div>
   <label class="field" style="margin-top:10px"><span>Nota</span><input id="meNota"></label>
   <div id="meDevBox" style="margin-top:12px;display:none"><span class="help" style="display:block;margin-bottom:6px">¿Qué fue esta salida de plata?</span>
-   <div class="seg"><button data-me="retiro" onclick="meQue('retiro')">Saqué ganancia</button><button data-me="gasto" onclick="meQue('gasto')">Gasto</button><button data-me="capital" onclick="meQue('capital')">Devolví capital</button></div></div>
+   <div class="seg" style="grid-template-columns:1fr 1fr"><button data-me="retiro" onclick="meQue('retiro')">Saqué de la ganancia</button><button data-me="capital" onclick="meQue('capital')">Devolví capital</button></div></div>
  </div>
  <div class="df"><button class="btn ghost" onclick="$('movDlg').close()">Cancelar</button><button class="btn" onclick="guardarMovEdit()"><i data-i="check"></i>Guardar</button></div>
 </dialog>
@@ -644,23 +643,6 @@
 <dialog id="ganDlg" class="sheet">
  <div class="dh"><h2>Ventas y ganancia</h2><button class="btn ghost icon" onclick="$('ganDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
  <div class="db"><div id="ganLista" class="movs"></div></div>
-</dialog>
-
-<!-- CAJA: GASTO -->
-<dialog id="gastoDlg" class="sheet">
- <div class="dh"><h2>Anotar gasto</h2><button class="btn ghost icon" onclick="$('gastoDlg').close()" aria-label="Cerrar"><i data-i="x"></i></button></div>
- <div class="db">
-  <p class="help" style="margin:12px 0 8px">Lo que gastás para trabajar. Se descuenta de la ganancia y entra en la utilidad neta.</p>
-  <div class="seg seg2" id="gaTipos">
-   <button data-ga="GNC" onclick="tipoGasto('GNC')">GNC</button>
-   <button data-ga="Comida" onclick="tipoGasto('Comida')">Comida</button>
-   <button data-ga="Interés crédito" onclick="tipoGasto('Interés crédito')">Interés crédito</button>
-   <button data-ga="Otro" onclick="tipoGasto('Otro')">Otro</button>
-  </div>
-  <label class="field" style="margin-top:12px"><span>Monto ($)</span><input id="gaMonto" type="text" inputmode="numeric" placeholder="Ej: 11.000"></label>
-  <label class="field" style="margin-top:10px"><span>Nota (opcional)</span><input id="gaNota" placeholder="Ej: cosas para Fede"></label>
- </div>
- <div class="df"><button class="btn ghost" onclick="$('gastoDlg').close()">Cancelar</button><button class="btn" onclick="guardarGasto()"><i data-i="check"></i>Guardar</button></div>
 </dialog>
 
 <!-- CAJA: CALCULAR PRÓXIMA COMPRA -->
@@ -720,7 +702,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-10-d";
+var VERSION="2026-12-10-e";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1757,22 +1739,12 @@ window.abrirGanancias = () => { pintarGanancias(); abrirDlg($("ganDlg")); };
 // Semana a semana: compras y ventas de las últimas 8 semanas (de lunes a domingo)
 let semSel = null;
 const lunesDe = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-// ---------- Gastos (GNC, comida, interés del crédito…) ----------
-let tipoGa = "GNC";
-window.tipoGasto = t => { tipoGa = t; document.querySelectorAll("[data-ga]").forEach(b => b.classList.toggle("on", b.dataset.ga === t)); };
-window.abrirGasto = () => { $("gaMonto").value = ""; $("gaNota").value = ""; tipoGasto("GNC"); abrirDlg($("gastoDlg")); };
-window.guardarGasto = () => {
-  const m = num($("gaMonto").value), nota = $("gaNota").value.trim();
-  if (!m) return toast("Poné el monto", "err");
-  agregarMov({tipo: "gasto", monto: -m, detalle: tipoGa === "Otro" ? (nota || "Otro") : tipoGa + (nota ? " · " + nota : "")});
-  $("gastoDlg").close(); hecho(); toast("Gasto anotado");
-};
 // ---------- Números del negocio: utilidad bruta y neta, mark up y punto de equilibrio ----------
 let numPer = "semana";
 window.numPeriodo = p => { numPer = p; pintarNumeros(); };
 function pintarNumeros(){
   if (!$("numCard")) return;
-  const hay = movs.some(m => m.tipo === "venta" || m.tipo === "gasto");
+  const hay = movs.some(m => m.tipo === "venta");
   $("numCard").style.display = hay ? "block" : "none"; if (!hay) return;
   document.querySelectorAll("[data-np]").forEach(b => b.classList.toggle("on", b.dataset.np === numPer));
   const c = calcCaja(), hoy = new Date();
@@ -1781,7 +1753,7 @@ function pintarNumeros(){
   movs.forEach(m => {
     const d = new Date(m.creado); if (isNaN(d) || d < desde) return;
     if (m.tipo === "venta"){ ventas += +m.monto || 0; costo += c.costos[m.id] || 0; kgV += (+m.kilos || 0) + (+m.kilos_plat || 0); }
-    if (m.tipo === "gasto"){ let k = String(m.detalle || "Otro").split(" · ")[0].trim(); k = k.charAt(0).toUpperCase() + k.slice(1).toLowerCase(); if (k === "Gnc") k = "GNC"; gastos[k] = (gastos[k] || 0) - (+m.monto || 0); }
+    if (m.tipo === "retiro" || m.tipo === "gasto"){ let k = String(m.detalle || "Otro").split(" · ")[0].trim(); k = k.charAt(0).toUpperCase() + k.slice(1).toLowerCase(); if (k === "Gnc") k = "GNC"; gastos[k] = (gastos[k] || 0) - (+m.monto || 0); }
   });
   const totG = Object.values(gastos).reduce((a, b) => a + b, 0), bruta = ventas - costo, neta = bruta - totG;
   const r = (t, v, cl) => `<div${cl ? ` class="${cl}"` : ""}><span>${t}</span><b>${v}</b></div>`;
@@ -1791,7 +1763,7 @@ function pintarNumeros(){
     r(`Vendiste${kgV ? " " + kg(kgV) : ""}`, pesos(Math.round(ventas)))
     + r("Costo de las monedas", "− " + pesos(Math.round(costo)))
     + r("Utilidad bruta", `<span class="${bruta < 0 ? "pierde" : "gana"}">${conSigno(bruta)}</span>`, "tot")
-    + Object.entries(gastos).map(([k, v]) => r("Gasto: " + esc(k), "− " + pesos(Math.round(v)))).join("")
+    + (totG ? r("Lo que sacaste (gastos)", "− " + pesos(Math.round(totG))) : "")
     + r("Utilidad neta", `<span class="${neta < 0 ? "pierde" : "gana"}">${conSigno(neta)}</span>`, "tot")
     + (costo ? r("Mark up", pct(bruta / costo)) : "")
     + (ventas ? r("De cada $100 vendidos ganás", pesos(Math.round(neta / ventas * 100))) : "")
