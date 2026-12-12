@@ -735,7 +735,7 @@
 
 <script>
 // ACTUALIZAR: botón y chequeo automático de versión nueva
-var VERSION="2026-12-10-h";
+var VERSION="2026-12-12-a";
 window.actualizar = function(){
   if (!navigator.onLine){ alert("Estás sin internet. La app sigue funcionando y se actualiza cuando vuelva la conexión."); return; }
   var ir = function(){ location.href = location.pathname + "?v=" + Date.now(); };
@@ -1504,8 +1504,19 @@ window.tab = t => {
   document.querySelectorAll("nav.tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === t));
   try{ localStorage.setItem("tab", t); }catch(e){}
   document.querySelector("main").scrollTop = 0;
+  if (t === "lista") marcarVistos();
   if (t === "ruta" && mapa) setTimeout(() => { mapa.invalidateSize(); rutaKey = ""; dibujarMapa(); }, 60);
 };
+// Numerito de Vendedores: los que entraron y todavía no viste (se borra al abrir la pestaña)
+function marcarVistos(){ LS.set("listaVistos", vendedores.map(v => String(v.id))); pintarBadge(); }
+function pintarBadge(){
+  const vistos = LS.get("listaVistos", null);
+  if (vistos === null){ if (vendedores.length) marcarVistos(); return; }   // la primera vez no cuenta los viejos
+  const enLista = document.querySelector("#tab-lista.on");
+  const nuevos = vendedores.filter(v => v.monedas && v.monedas._link && !vistos.includes(String(v.id)) && !v.retirado);
+  if (enLista && nuevos.length){ marcarVistos(); return; }
+  $("badge").textContent = nuevos.length || "";
+}
 let filtro = "pend";
 const abiertos = new Set();
 window.filtrar = f => { filtro = f; dibujarLista(); };
@@ -1578,7 +1589,7 @@ function dibujarLista(){
   $("stKg").textContent = kgPend ? `≈ ${kg(kgPend)} de monedas` : "";
   $("stTotal").textContent = pesos(gran);
   $("stOrigen").textContent = nombreOrigen();
-  $("badge").textContent = pend || "";
+  pintarBadge();
   // La línea de arriba muestra el total de lo que se está viendo (antes en "Retirados" mostraba el de los pendientes)
   const nRet = vendedores.length - pend, totRet = vendedores.filter(v => v.retirado).reduce((s, v) => s + totalDe(v), 0);
   const kgRet = vendedores.filter(v => v.retirado).reduce((s, v) => s + kilosDe(v), 0);
